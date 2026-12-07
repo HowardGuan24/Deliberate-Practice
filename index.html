@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="萨克斯练习">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>萨克斯刻意练习</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet practice-room logbook; one thing at a time, nothing shouting.
+   IDEA: a music stand — the item you're playing sits big in front of you, the setlist sits to the side.
+   PICTURE: the focus panel: one huge tempo number and the question "3 遍里干净几遍？".
+   COLOUR+TYPE: ink on white, one cobalt accent for "current", green only for done; Barlow Condensed numbers.
+   LAYOUT: slim top bar; setlist left, focus panel right; stacks on narrow screens with the panel first. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#17191c,#ecebe7);--mut:light-dark(#6b7078,#99a0a8);--line:light-dark(#e7e7e4,#2a2d32);--soft:light-dark(#f4f4f2,#1b1e22);--acc:light-dark(#2348c8,#8aa2ff);--ok:light-dark(#1d8a52,#52c98c);--bad:light-dark(#d4432a,#ff7f63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;overflow-x:clip}
+.num{font-family:"Barlow Condensed","PingFang SC",sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:7px 10px;min-height:40px}
+.ghost{border:0;background:none;color:var(--mut);padding:0 10px}.ghost:hover{color:var(--ink)}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+h2{font-size:22px;margin:0;line-height:1.2}.mut{color:var(--mut);font-size:14px}
+button{touch-action:manipulation}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{border-bottom:1px solid var(--line)}
+.topin{display:flex;align-items:center;gap:28px;min-height:60px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:17px}
+nav.tabs{display:flex;gap:4px}
+nav.tabs a{color:var(--mut);text-decoration:none;padding:0 10px;min-height:60px;display:inline-flex;align-items:center;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.tabs a.on{color:var(--ink);border-color:var(--ink);font-weight:600}
+#sub{margin-left:auto}
+#status{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,12px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;max-width:90vw;z-index:9}
+#status.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:600px){#sub{display:none}.topin{gap:12px}}
+</style>
+<header class="top"><div class="wrap topin">
+<div class="brand">萨克斯 · 刻意练习</div>
+<nav class="tabs"><a href="#today" data-v="today">今日</a><a href="#progress" data-v="progress">进度</a><a href="#items" data-v="items">练习项</a></nav>
+<span class="mut" id="sub">加载中…</span>
+</div></header>
+<div id="status" role="status" aria-live="polite"></div>
+
+<style>
+main{padding:28px 0 64px}
+.view{display:none}.view.on{display:block}
+.tbar{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.tbar>div:first-child{display:flex;align-items:baseline;gap:12px}
+.ctl{display:flex;align-items:center;gap:2px;flex-wrap:wrap}.ctl select{border:0;color:var(--mut);background:none;max-width:12em}
+.pbar{height:3px;background:var(--line);border-radius:2px;margin:12px 0 24px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.today{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:820px){.today{grid-template-columns:minmax(0,1fr)}.today .focus-wrap{order:-1}}
+.legend{font-size:12px;color:var(--mut);margin:0 10px 10px;display:flex;align-items:center;gap:6px}.legend i{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.gh{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0 10px;min-height:42px;font-weight:600;font-size:15px;text-align:left;border-radius:8px}
+.gh:hover{background:var(--soft)}
+.chev{display:inline-block;width:12px;color:var(--mut);font-size:18px;line-height:1;transition:transform .15s}.grp.open .chev{transform:rotate(90deg)}
+.gm{margin-left:auto;color:var(--mut);font-weight:500;font-size:16px}
+.gb{padding:0 0 12px 12px}
+.sub{font-size:12px;color:var(--mut);margin:8px 12px 2px;min-height:4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0 12px;min-height:38px;text-align:left;border-radius:8px;font-size:15px}
+.row:hover{background:var(--soft)}
+.row .n::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:8px;vertical-align:middle;background:transparent}
+.row.plan .n::before{background:var(--acc)}
+.row.on{background:var(--soft);font-weight:600;box-shadow:inset 3px 0 var(--acc)}
+.row .t{color:var(--mut);font-size:17px}
+.row.did .n{color:var(--mut)}.row.did .n::before{background:transparent}.row.did .n::after{content:" ✓";color:var(--ok);font-weight:700}
+.qadd{display:grid;grid-template-columns:minmax(0,1fr) 4.6em;gap:6px;margin:6px 0 0 12px}.qadd input{min-height:36px;padding:4px 8px}.qadd button{grid-column:1/-1;min-height:36px}
+.focus{border:1px solid var(--line);border-radius:18px;padding:clamp(22px,3.5vw,44px);position:sticky;top:20px}
+.fmeta{font-size:14px;color:var(--mut)}
+.fname{font-size:clamp(30px,4vw,42px);line-height:1.1;margin:4px 0 18px}
+.tempo{display:flex;align-items:center;gap:10px}
+.tempo .bpm{font-size:clamp(64px,9vw,96px);font-weight:600;width:3.3ch;text-align:center;border:0;border-bottom:2px solid transparent;border-radius:0;padding:0;min-height:0;line-height:1;background:none;-moz-appearance:textfield}
+.tempo .bpm::-webkit-inner-spin-button{display:none}.tempo .bpm:focus{outline:none;border-color:var(--acc)}
+.step{width:44px;height:44px;border-radius:50%;padding:0;font-size:22px;color:var(--mut)}
+.prog{height:4px;background:var(--line);border-radius:2px;margin:16px 0 6px;max-width:360px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc)}
+.focus>p{margin:0}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:20px}
+.tool{min-height:36px;border-radius:999px;font-size:14px;padding:0 14px}
+.tool.live{border-color:var(--ink);background:var(--soft);font-weight:600}
+.tool.rec.live{border-color:var(--bad);color:var(--bad)}
+#metPat{min-height:36px;border-radius:999px;font-size:14px;padding:0 10px;color:var(--mut);width:auto;max-width:10em}
+@media(max-width:600px){.sep{display:none}}
+.beats{display:inline-flex;gap:5px;margin:0 4px}.beats i{width:8px;height:8px;border-radius:50%;background:var(--line)}.beats i.on{background:var(--acc)}
+.sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.tool-l{font-size:14px;color:var(--mut);cursor:pointer;padding:0 6px;min-height:36px;display:inline-flex;align-items:center}.tool-l:hover{color:var(--ink)}
+.clips{margin-top:14px}.clips summary{cursor:pointer;color:var(--mut);font-size:14px}
+.clips ul{list-style:none;padding:0;margin:6px 0 0}.clips li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mut);padding:4px 0}
+.clips audio{height:36px;flex:1 1 220px;max-width:100%}
+.warn{color:var(--bad);font-size:14px;margin-top:10px!important}
+.ask{margin-top:30px!important;font-weight:600}
+.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 14px}
+.res button{min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:border-color .15s,background .15s}
+.res button:hover{border-color:var(--ink);background:var(--soft)}
+.res b{font-size:30px;line-height:1}.res small{font-size:12px;color:var(--mut)}
+.note{width:100%}
+.fb{margin-top:16px!important;font-size:15px}.fb b{font-size:22px}
+.fb.k3 b{color:var(--ok)}.fb.k2 b{color:var(--acc)}.fb.k1 b,.fb.k0 b{color:var(--bad)}
+.rounds{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut)}.rounds .num{font-size:16px;color:var(--ink)}
+.fnav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.kh{font-size:12px}@media(max-width:700px){.kh{display:none}}
+.mlist,.sheethead{display:none}
+.clips a{font-size:13px}
+@media(max-width:820px){
+ main{padding-top:16px}
+ .mlist{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-bottom:16px;text-align:left;font-size:15px;font-weight:600}
+ .mlist .ml-t{flex:1}
+ .today .list{display:none}
+ body.sheet{overflow:hidden}
+ body.sheet .today .list{display:block;position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(8px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+ .sheethead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-8px;background:var(--bg);padding:10px 0;margin-bottom:6px;z-index:1;font-size:17px}
+ .focus{border:0;padding:0;position:static}
+ .fname{font-size:28px;margin-bottom:10px}
+ .tempo .bpm{font-size:78px}
+ .step{width:52px;height:52px}
+ .res button{min-height:68px}
+ .fnav{margin-top:22px}.fnav button{min-height:48px}
+ .pbar{margin:10px 0 14px}
+}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:14px;color:var(--mut)}
+</style>
+<main><div class="wrap">
+<section class="view" id="v-today"></section>
+
+<style>
+.stats{display:flex;gap:36px;flex-wrap:wrap;margin-bottom:8px}.stats div{display:flex;flex-direction:column}.stats .num{font-size:40px;line-height:1}
+.sec{margin-top:40px}h2.sec{margin-bottom:12px}
+.keys{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-bottom:6px}
+@media(max-width:700px){.keys{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.kc{border:1px solid var(--line);border-radius:8px;padding:6px 4px;text-align:center;line-height:1.15}
+.kc b{display:block;font-size:13px;font-weight:600}.kc .num{font-size:22px}
+.lad{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.lr{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 7em;gap:4px 14px;align-items:center}
+@media(max-width:600px){.lr{grid-template-columns:minmax(0,1fr) auto}.lr .track{grid-column:1/-1;grid-row:2}}
+.track{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.track i{display:block;height:100%;background:var(--acc)}.track i.full{background:var(--ok)}
+.lad .num{font-size:17px;text-align:right;white-space:nowrap}
+.fig{position:relative;min-height:280px;margin-top:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ax{fill:var(--mut);font-size:12px}
+.notes{list-style:none;padding:0;margin:0}.notes li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px}@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-progress"></section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{color:var(--mut);font-weight:600;font-size:13px}td input{width:100%;min-height:36px;padding:4px 8px;font-size:15px}td input.n{width:5em}
+.scroll{overflow-x:auto}.scroll table{min-width:760px}td input[data-f=name]{min-width:8em}
+form.add{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:10px;align-items:end;padding:16px;border-radius:14px;border:1px solid var(--line)}
+form.add label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+form.add .wide{grid-column:1/-1}
+.card2{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px;max-width:680px;margin-bottom:36px}.card2 p,.card2 ol{margin:0}
+.synrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.steps{padding-left:1.3em}.steps li{margin:2px 0}
+textarea{width:100%;min-height:120px;font-family:ui-monospace,monospace;font-size:13px}
+</style>
+<section class="view" id="v-items"></section>
+</div></main>
+
+<script>
+{
+const DEFAULT_ITEMS=[{"id":"s1","loc":"","cur":160,"up":4,"down":6,"dir":1,"on":true,"ord":1,"cat":"scale","group":"Swing 音阶 · 八分音符","name":"C","target":200},{"id":"s2","loc":"","cur":160,"up":4,"down":6,"dir":1,"on":true,"ord":2,"cat":"scale","group":"Swing 音阶 · 八分音符","name":"F","target":200},{"id":"s3","loc":"","cur":160,"up":4,"down":6,"dir":1,"on":true,"ord":3,"cat":"scale","group":"Swing 音阶 · 八分音符","name":"Bb","target":200},{"id":"s4","loc":"","cur":160,"up":4,"down":6,"dir":1,"on":true,"ord":4,"cat":"scale","group":"Swing 音阶 · 八分音符","name":"Eb","target":200},{"id":"s5","loc":"","cur":160,"up":4,"down":6,"dir":1,"on":true,"ord":5,"cat":"scale","group":"Swing 音阶 · 八分音符","name":"Ab","target":200},{"id":"s6","loc":"","cur":160,"up":4,"down":6,"dir":1,"on":true,"ord":6,"cat":"scale","group":"Swing 音阶 · 八分音符","name":"Db","target":200},{"id":"s7","loc":"","cur":160,"up":4,"down":6,"dir":1,"on":true,"ord":7,"cat":"scale","group":"Swing 音阶 · 八分音符","name":"Gb","target":200},{"id":"s8","loc":"","cur":160,"up":4,"down":6,"dir":1,"on":true,"ord":8,"cat":"scale","group":"Swing 音阶 · 八分音符","name":"B","target":200},{"id":"s9","loc":"","cur":160,"up":4,"down":6,"dir":1,"on":true,"ord":9,"cat":"scale","group":"Swing 音阶 · 八分音符","name":"E","target":200},{"id":"s10","loc":"","cur":160,"up":4,"down":6,"dir":1,"on":true,"ord":10,"cat":"scale","group":"Swing 音阶 · 八分音符","name":"A","target":200},{"id":"s11","loc":"","cur":160,"up":4,"down":6,"dir":1,"on":true,"ord":11,"cat":"scale","group":"Swing 音阶 · 八分音符","name":"D","target":200},{"id":"s12","loc":"","cur":160,"up":4,"down":6,"dir":1,"on":true,"ord":12,"cat":"scale","group":"Swing 音阶 · 八分音符","name":"G","target":200},{"id":"s47","cat":"scale","group":"Swing 音阶 · 八分音符","name":"12 调连奏","loc":"C 起按四度圈一口气吹完","cur":160,"target":200,"up":4,"down":6,"dir":1,"on":true,"ord":12.5},{"id":"s13","loc":"","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":13,"cat":"251","group":"2-5-1 和弦分解","name":"C","target":200},{"id":"s14","loc":"","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":14,"cat":"251","group":"2-5-1 和弦分解","name":"F","target":200},{"id":"s15","loc":"","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":15,"cat":"251","group":"2-5-1 和弦分解","name":"Bb","target":200},{"id":"s16","loc":"","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":16,"cat":"251","group":"2-5-1 和弦分解","name":"Eb","target":200},{"id":"s17","loc":"","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":17,"cat":"251","group":"2-5-1 和弦分解","name":"Ab","target":200},{"id":"s18","loc":"","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":18,"cat":"251","group":"2-5-1 和弦分解","name":"Db","target":200},{"id":"s19","loc":"","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":19,"cat":"251","group":"2-5-1 和弦分解","name":"Gb","target":200},{"id":"s20","loc":"","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":20,"cat":"251","group":"2-5-1 和弦分解","name":"B","target":200},{"id":"s21","loc":"","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":21,"cat":"251","group":"2-5-1 和弦分解","name":"E","target":200},{"id":"s22","loc":"","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":22,"cat":"251","group":"2-5-1 和弦分解","name":"A","target":200},{"id":"s23","loc":"","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":23,"cat":"251","group":"2-5-1 和弦分解","name":"D","target":200},{"id":"s24","loc":"","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":24,"cat":"251","group":"2-5-1 和弦分解","name":"G","target":200},{"id":"s48","cat":"251","group":"2-5-1 和弦分解","name":"12 调连奏","loc":"C 起按四度圈一口气吹完","cur":null,"target":200,"up":4,"down":6,"dir":1,"on":true,"ord":24.5},{"id":"s25","loc":"第 1 行起（含两个房子）","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":25,"cat":"tune","group":"Bloomdido","name":"Head · 1–4 小节","target":240},{"id":"s26","loc":"第 1 行起（含两个房子）","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":26,"cat":"tune","group":"Bloomdido","name":"Head · 5–8 小节","target":240},{"id":"s27","loc":"第 1 行起（含两个房子）","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":27,"cat":"tune","group":"Bloomdido","name":"Head · 9–12 小节","target":240},{"id":"s28","loc":"第 1 行起（含两个房子）","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":28,"cat":"tune","group":"Bloomdido","name":"Head · 整段 12 小节","target":240},{"id":"s29","loc":"第 4 行 G 小节起","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":29,"cat":"tune","group":"Bloomdido","name":"Solo 1 · 1–4 小节","target":240},{"id":"s30","loc":"第 4 行 G 小节起","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":30,"cat":"tune","group":"Bloomdido","name":"Solo 1 · 5–8 小节","target":240},{"id":"s31","loc":"第 4 行 G 小节起","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":31,"cat":"tune","group":"Bloomdido","name":"Solo 1 · 9–12 小节","target":240},{"id":"s32","loc":"第 4 行 G 小节起","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":32,"cat":"tune","group":"Bloomdido","name":"Solo 1 · 整段 12 小节","target":240},{"id":"s33","loc":"第 7 行 G7（双竖线后）起","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":33,"cat":"tune","group":"Bloomdido","name":"Solo 2 · 1–4 小节","target":240},{"id":"s34","loc":"第 7 行 G7（双竖线后）起","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":34,"cat":"tune","group":"Bloomdido","name":"Solo 2 · 5–8 小节","target":240},{"id":"s35","loc":"第 7 行 G7（双竖线后）起","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":35,"cat":"tune","group":"Bloomdido","name":"Solo 2 · 9–12 小节","target":240},{"id":"s36","loc":"第 7 行 G7（双竖线后）起","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":36,"cat":"tune","group":"Bloomdido","name":"Solo 2 · 整段 12 小节","target":240},{"id":"s37","loc":"第 10 行双竖线后 G7 起","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":37,"cat":"tune","group":"Bloomdido","name":"Solo 3 · 1–4 小节","target":240},{"id":"s38","loc":"第 10 行双竖线后 G7 起","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":38,"cat":"tune","group":"Bloomdido","name":"Solo 3 · 5–8 小节","target":240},{"id":"s39","loc":"第 10 行双竖线后 G7 起","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":39,"cat":"tune","group":"Bloomdido","name":"Solo 3 · 9–12 小节","target":240},{"id":"s40","loc":"第 10 行双竖线后 G7 起","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":40,"cat":"tune","group":"Bloomdido","name":"Solo 3 · 整段 12 小节","target":240},{"id":"s41","loc":"第 13 行双竖线后 G7 起，到结尾","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":41,"cat":"tune","group":"Bloomdido","name":"Solo 4 · 1–4 小节","target":240},{"id":"s42","loc":"第 13 行双竖线后 G7 起，到结尾","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":42,"cat":"tune","group":"Bloomdido","name":"Solo 4 · 5–8 小节","target":240},{"id":"s43","loc":"第 13 行双竖线后 G7 起，到结尾","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":43,"cat":"tune","group":"Bloomdido","name":"Solo 4 · 9–12 小节","target":240},{"id":"s44","loc":"第 13 行双竖线后 G7 起，到结尾","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":44,"cat":"tune","group":"Bloomdido","name":"Solo 4 · 整段 12 小节","target":240},{"id":"s45","loc":"Head ×2 + 4 段 Solo","cur":null,"up":4,"down":6,"dir":1,"on":true,"ord":45,"cat":"tune","group":"Bloomdido","name":"全曲连奏","target":240},{"id":"s46","loc":"速度方向可在「练习项」里改","cur":80,"up":4,"down":6,"dir":1,"on":true,"ord":46,"cat":"misc","group":"合拍练习","name":"节拍器合拍","target":160}];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const TODAY=()=>ymd(new Date());
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const CATS={scale:'音阶','251':'2-5-1 分解',tune:'曲子',etude:'练习曲',misc:'其他',extra:'加练'};
+let S={items:[],set:{nSeg:2},plan:null,updated:0};
+let LOGS={},DEL=[];let mode='loading';const undoStack=[];
+
+let stTo;const status=t=>{const s=$('#status');s.textContent=t||'';s.classList.toggle('show',!!t);clearTimeout(stTo);if(t)stTo=setTimeout(()=>s.classList.remove('show'),3200)};
+const allLogs=()=>Object.values(LOGS).flat().sort((a,b)=>a.t-b.t);
+function lastMap(){const m={};for(const l of allLogs())m[l.i]=l.d;return m}
+const itemLogs=id=>allLogs().filter(l=>l.i===id);
+const dir=i=>+i.dir===-1?-1:1;
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+function ratio(i){if(i.cur==null||!i.target)return 0;return Math.max(0,Math.min(1,dir(i)>0?i.cur/i.target:i.target/i.cur))}
+function done(i){return i.cur!=null&&!!i.target&&(dir(i)>0?i.cur>=i.target:i.cur<=i.target)}
+function stuck(i){const L=itemLogs(i.id).slice(-4);if(L.length<4)return false;const b=L.map(l=>l.b);return Math.max(...b)-Math.min(...b)<=Math.max(+i.up||4,4)&&!L.some(l=>l.k===3)}
+function groups(f){const g=new Map();for(const i of S.items){if(f&&!f(i))continue;if(!g.has(i.group))g.set(i.group,[]);g.get(i.group).push(i)}for(const a of g.values())a.sort((x,y)=>(x.ord||0)-(y.ord||0));return g}
+const find=id=>S.items.find(i=>i.id===id);
+const keyName=n=>String(n).replace(/b/g,'♭');
+
+/* ---------- storage: this device, plus optional sync through a private GitHub Gist ---------- */
+function lsSave(){try{localStorage.setItem('saxS',JSON.stringify(S));localStorage.setItem('saxL',JSON.stringify(LOGS));localStorage.setItem('saxDel',JSON.stringify(DEL))}catch(e){status('这台设备的存储写不进去了，请在「练习项」里导出备份')}}
+function saveState(){S.updated=Date.now();lsSave();syncSoon()}
+function saveMonth(){lsSave();syncSoon()}
+function normState(s){const o={items:Array.isArray(s.items)?s.items:[],set:{nSeg:2,...(s.set||{})},plan:s.plan||null,updated:s.updated||0};for(const i of o.items)if(!(i.cur>0))i.cur=null;return o}
+const FILE='sax-practice.json';
+const SYNC={token:'',gist:'',last:0,busy:false,err:'',t:null,again:false};
+try{Object.assign(SYNC,JSON.parse(localStorage.getItem('saxSync')||'{}'))}catch(_){}
+const saveSync=()=>{try{localStorage.setItem('saxSync',JSON.stringify({token:SYNC.token,gist:SYNC.gist,last:SYNC.last}))}catch(_){}};
+async function gh(path,opt){
+  opt=opt||{};
+  const r=await fetch('https://api.github.com'+path,{method:opt.method||'GET',cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+SYNC.token,...(opt.body?{'Content-Type':'application/json'}:{})},body:opt.body?JSON.stringify(opt.body):undefined});
+  if(!r.ok)throw new Error(r.status===401?'令牌无效或已过期':r.status===403?'令牌没有 gist 权限，或请求太频繁':r.status===404?'找不到同步用的 Gist':'GitHub 返回 '+r.status);
+  return r.json();
+}
+const pack=()=>({app:'sax-practice',v:2,state:S,logs:LOGS,del:DEL});
+async function pull(){const g=await gh('/gists/'+SYNC.gist),f=g.files&&g.files[FILE];if(!f)return null;let txt=f.content;if(f.truncated)txt=await (await fetch(f.raw_url,{cache:'no-store'})).text();return JSON.parse(txt)}
+function merge(r){
+  if(!r||typeof r!=='object')return false;
+  const del=new Set([...DEL,...(Array.isArray(r.del)?r.del:[])]),all=new Map();
+  for(const src of [r.logs||{},LOGS])for(const arr of Object.values(src))if(Array.isArray(arr))for(const l of arr)if(l&&l.id&&!del.has(l.id))all.set(l.id,l);
+  const nl={};for(const l of [...all.values()].sort((a,b)=>a.t-b.t)){const m=String(l.d).slice(0,7);(nl[m]||(nl[m]=[])).push(l)}
+  let changed=JSON.stringify(nl)!==JSON.stringify(LOGS);LOGS=nl;DEL=[...del].slice(-2000);
+  if(r.state&&Array.isArray(r.state.items)&&(r.state.updated||0)>(S.updated||0)){S=normState(r.state);changed=true}
+  return changed;
+}
+function syncSoon(){if(!SYNC.gist)return;clearTimeout(SYNC.t);SYNC.t=setTimeout(()=>syncNow(true),2000)}
+async function syncNow(quiet){
+  if(!SYNC.token||!SYNC.gist)return;
+  if(SYNC.busy){SYNC.again=true;return}
+  SYNC.busy=true;syncUI();
+  try{
+    const r=await pull(),before=r?JSON.stringify([r.state,r.logs,r.del]):'';
+    const changed=merge(r);lsSave();
+    if(JSON.stringify([S,LOGS,DEL])!==before)await gh('/gists/'+SYNC.gist,{method:'PATCH',body:{files:{[FILE]:{content:JSON.stringify(pack())}}}});
+    SYNC.last=Date.now();SYNC.err='';saveSync();
+    if(changed)render();
+  }catch(e){SYNC.err=e.message||String(e);if(!quiet)status('同步失败：'+SYNC.err)}
+  finally{SYNC.busy=false;syncUI();if(SYNC.again){SYNC.again=false;syncSoon()}}
+}
+async function syncConnect(token){
+  SYNC.token=token.trim();SYNC.gist='';SYNC.err='';status('连接中…');
+  try{
+    let found=null;
+    for(let p=1;p<=5&&!found;p++){const list=await gh('/gists?per_page=100&page='+p);if(!list.length)break;found=list.find(g=>g.files&&g.files[FILE])}
+    if(found){SYNC.gist=found.id;saveSync();await syncNow();status('已连接，已和云端的记录合并')}
+    else{const g=await gh('/gists',{method:'POST',body:{description:'萨克斯刻意练习记录（自动同步，请勿手动修改）',public:false,files:{[FILE]:{content:JSON.stringify(pack())}}}});SYNC.gist=g.id;SYNC.last=Date.now();saveSync();status('已连接，这台设备的记录会自动同步')}
+  }catch(e){SYNC.token='';SYNC.gist='';saveSync();SYNC.err=e.message||String(e);status('连接失败：'+SYNC.err)}
+  render();
+}
+function syncOff(){Object.assign(SYNC,{token:'',gist:'',last:0,err:''});saveSync();render();status('已断开同步，记录仍留在这台设备上')}
+function ago(t){if(!t)return '还没同步过';const s=(Date.now()-t)/1000;return s<60?'刚刚':s<3600?Math.round(s/60)+' 分钟前':s<86400?Math.round(s/3600)+' 小时前':Math.round(s/86400)+' 天前'}
+function syncLine(){return !SYNC.gist?'只存在这台设备':SYNC.busy?'同步中…':SYNC.err?'同步出错':'已同步 · '+ago(SYNC.last)}
+function syncUI(){const e=$('#syncst');if(e)e.textContent=syncLine();renderSub()}
+
+/* ---------- plan ---------- */
+function buildPlan(){
+  const L=lastMap(),ids=[];
+  const byLast=(a,b)=>{const x=L[a.id]||'',y=L[b.id]||'';return x<y?-1:x>y?1:ratio(a)-ratio(b)};
+  for(const [,arr] of groups(i=>i.on!==false)){
+    const c=arr[0].cat;
+    if(c==='scale'||c==='251')ids.push(...arr.map(i=>i.id));
+    else if(c==='tune'||c==='etude'){const open=arr.filter(i=>!done(i));ids.push(...(open.length?open.slice(0,+S.set.nSeg||2):arr.slice().sort(byLast).slice(0,1)).map(i=>i.id))}
+    else if(c!=='extra')ids.push(...arr.map(i=>i.id));
+  }
+  S.plan={date:TODAY(),ids};
+}
+
+/* ---------- actions ---------- */
+function logResult(id,k){
+  const it=find(id),card=document.querySelector('[data-card="'+id+'"]');if(!it||!card)return;
+  const b=num(card.querySelector('.bpm').value);if(!b){status('先填一个速度');return}
+  const n=card.querySelector('.note').value.trim(),d=dir(it),p=it.cur??null;
+  it.cur=k===3?b+(+it.up||4)*d:k===2?b:Math.max(20,b-(+it.down||6)*d);
+  const l={id:uid(),t:Date.now(),d:TODAY(),i:id,b,k,n,p},m=l.d.slice(0,7);
+  (LOGS[m]||(LOGS[m]=[])).push(l);undoStack.push(l.id);
+  fb={id,k,next:it.cur};
+  saveState();saveMonth(m);render(id);
+}
+function undo(){
+  const t=TODAY();let lid=undoStack.pop();
+  if(!lid){const tl=allLogs().filter(l=>l.d===t);lid=tl.length&&tl[tl.length-1].id}
+  if(!lid){status('今天还没有可撤销的记录');return}
+  for(const [m,arr] of Object.entries(LOGS)){const ix=arr.findIndex(l=>l.id===lid);if(ix<0)continue;
+    const l=arr.splice(ix,1)[0],it=find(l.i);DEL.push(l.id);if(it)it.cur=l.p??null;
+    status('已撤销：'+(it?it.name:'')+' '+l.b+' bpm');saveState();saveMonth(m);render();return}
+}
+
+
+/* ---------- shared helpers for views ---------- */
+const keep={};let sel=null,fb=null;const openClips=new Set();
+const isKey=n=>/^[A-G][b#]?$/.test(String(n));
+const label=i=>(i.cat==='scale'||i.cat==='251')&&isKey(i.name)?keyName(i.name)+' 调':i.name;
+const fmt=s=>Math.floor(s/60)+':'+pad(Math.floor(s%60));
+let wl=null;
+async function wake(on){try{if(on&&!wl&&navigator.wakeLock&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){const w=wl;wl=null;await w.release()}}catch(_){}}
+const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(_){}};
+const clipName=c=>{const it=find(c.item),ty=(c.blob&&c.blob.type)||'',ext=/mp4|m4a|aac/.test(ty)?'m4a':/webm/.test(ty)?'webm':/mpeg|mp3/.test(ty)?'mp3':/wav/.test(ty)?'wav':'audio';return ((it?label(it):'录音')+'-'+c.d+(c.bpm?'-'+c.bpm+'bpm':'')).replace(/[^\p{L}\p{N} ._-]/gu,'-')+'.'+ext};
+let FOLD={};try{FOLD=JSON.parse(localStorage.getItem('saxFold')||'{}')||{}}catch(_){}
+const saveFold=()=>{try{localStorage.setItem('saxFold',JSON.stringify(FOLD))}catch(_){}};
+const isOpen=(g,arr)=>g in FOLD?!!FOLD[g]:arr.some(i=>i.id===sel);
+function todayIds(){if(!S.plan||S.plan.date!==TODAY())buildPlan();return S.plan.ids.filter(find)}
+
+/* ---------- metronome (Web Audio, look-ahead scheduler) ---------- */
+const Met={ctx:null,on:false,next:0,beat:0,timer:null,bpm:120,pat:'all'};
+try{Met.pat=localStorage.getItem('saxPat')||'all'}catch(_){}
+function curBpm(){const x=document.querySelector('.focus .bpm'),v=x?num(x.value):null;if(v)Met.bpm=Math.min(320,Math.max(30,v));return Met.bpm}
+function metBtn(){const b=document.querySelector('[data-act="met"]');if(b){b.classList.toggle('live',Met.on);b.setAttribute('aria-pressed',Met.on);b.textContent=Met.on?'■ 停止':'▶ 节拍器'}if(!Met.on)lightBeat(-1)}
+function metToggle(){
+  if(Met.on){Met.on=false;clearInterval(Met.timer);metBtn();return}
+  session(Rec.on?'play-and-record':'playback');try{if(!Met.ctx)Met.ctx=new (window.AudioContext||window.webkitAudioContext)();Met.ctx.resume()}catch(_){status('这个浏览器放不了节拍器的声音');return}
+  Met.on=true;Met.beat=0;Met.next=Met.ctx.currentTime+0.08;Met.timer=setInterval(metSched,25);metBtn();
+}
+function metSched(){const c=Met.ctx,spb=60/curBpm();while(Met.next<c.currentTime+0.12){metClick(Met.next,Met.beat);Met.next+=spb;Met.beat=(Met.beat+1)%4}}
+function metClick(t,b){
+  const p=Met.pat,play=p==='all'||(p==='24'&&(b===1||b===3))||(p==='1'&&b===0);
+  setTimeout(()=>lightBeat(b),Math.max(0,(t-Met.ctx.currentTime)*1000));
+  if(!play)return;
+  const o=Met.ctx.createOscillator(),g=Met.ctx.createGain();
+  o.frequency.value=p==='all'&&b===0?1600:1150;
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.7,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
+  o.connect(g).connect(Met.ctx.destination);o.start(t);o.stop(t+0.07);
+}
+function lightBeat(b){document.querySelectorAll('.beats i').forEach((d,j)=>d.classList.toggle('on',j===b))}
+
+/* ---------- recordings (kept in this browser's IndexedDB) ---------- */
+let CLIPS=[];const clipURL=new Map();
+function idb(mode,fn){return new Promise((res,rej)=>{let r;try{r=indexedDB.open('saxRec',1)}catch(e){rej(e);return}
+  r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'id'});r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{try{const t=r.result.transaction('clips',mode),q=fn(t.objectStore('clips'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}catch(e){rej(e)}}})}
+const urlOf=c=>{if(!clipURL.has(c.id))clipURL.set(c.id,URL.createObjectURL(c.blob));return clipURL.get(c.id)};
+async function addClip(c){
+  const clip={id:uid(),d:TODAY(),t:Date.now(),...c};CLIPS.push(clip);openClips.add(clip.item);
+  try{await idb('readwrite',s=>s.put(clip));status('录音已存到这台设备的浏览器里')}catch(_){status('录音只在这次打开期间有效：浏览器不允许本地保存')}
+}
+async function delClip(id){CLIPS=CLIPS.filter(c=>c.id!==id);if(clipURL.has(id)){URL.revokeObjectURL(clipURL.get(id));clipURL.delete(id)}try{await idb('readwrite',s=>s.delete(id))}catch(_){}render()}
+const Rec={on:false,mr:null,chunks:[],t0:0,item:null,bpm:null,tick:null};
+function recBtn(){const b=document.querySelector('[data-act="rec"]');if(!b)return;b.classList.toggle('live',Rec.on);b.setAttribute('aria-pressed',Rec.on);b.innerHTML=Rec.on?`■ 停止录音 <span id="recT" class="num">${fmt((Date.now()-Rec.t0)/1000)}</span>`:'● 录音'}
+async function recToggle(){
+  if(Rec.on){Rec.mr.stop();return}
+  let stream;session('play-and-record');
+  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(_){session(Met.on?'playback':'auto');status('没有拿到麦克风权限。请在浏览器设置里允许这个网站使用麦克风，或者录好后点「导入录音」');return}
+  const mime=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m));
+  let mr;try{mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}catch(_){stream.getTracks().forEach(t=>t.stop());status('这个浏览器不支持录音');return}
+  Object.assign(Rec,{on:true,mr,chunks:[],item:sel,bpm:curBpm(),t0:Date.now()});
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)Rec.chunks.push(e.data)};
+  mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());clearInterval(Rec.tick);Rec.on=false;session(Met.on?'playback':'auto');
+    await addClip({item:Rec.item,bpm:Rec.bpm,dur:Math.round((Date.now()-Rec.t0)/1000),blob:new Blob(Rec.chunks,{type:mr.mimeType||'audio/webm'})});render()};
+  mr.start(1000);Rec.tick=setInterval(()=>{const s=$('#recT');if(s)s.textContent=fmt((Date.now()-Rec.t0)/1000)},500);recBtn();
+}
+
+/* ---------- render: today (tree + focus) ---------- */
+function focusPanel(i,tl){
+  const sug=i.cur??(i.target?Math.round(i.target*0.55/2)*2:80),d=dir(i),up=+i.up||4,dn=+i.down||6,p=Math.round(ratio(i)*100);
+  const f=fb&&fb.id===i.id?fb:null,cl=CLIPS.filter(c=>c.item===i.id).sort((a,b)=>b.t-a.t);
+  const opts=[[3,d>0?`提速 +${up}`:`进阶 ${up}`],[2,'保持'],[1,`退 ${dn}`],[0,`退 ${dn}`]];
+  return `<section class="focus" data-card="${esc(i.id)}">
+<div class="fmeta">${esc(i.group)}${i.loc?' · '+esc(i.loc):''}</div>
+<h3 class="fname">${esc(label(i))}</h3>
+<div class="tempo"><button class="step" data-act="step" data-d="-2" aria-label="速度减 2">−</button><input class="bpm num" type="number" inputmode="numeric" value="${esc(sug)}" aria-label="这一轮的速度"><button class="step" data-act="step" data-d="2" aria-label="速度加 2">+</button><span class="mut">bpm</span></div>
+${i.cur==null?'<p class="mut" style="margin-top:12px">还没定位：先用一个能吹干净的速度试试</p>':!i.target?'<p class="mut" style="margin-top:12px">没设目标速度，可以在「练习项」里补上</p>':`<div class="prog"><i style="width:${p}%"></i></div><p class="mut">目标 ${esc(i.target)} bpm${d<0?'（越慢越难）':''} · 已到 ${p}%</p>`}
+<div class="tools">
+<button class="tool${Met.on?' live':''}" data-act="met" aria-pressed="${Met.on}">${Met.on?'■ 停止':'▶ 节拍器'}</button>
+<select id="metPat" aria-label="节拍器打哪几拍">${[['all','每拍'],['24','只打 2、4 拍'],['1','每小节 1 下']].map(([v,n])=>`<option value="${v}"${Met.pat===v?' selected':''}>${n}</option>`).join('')}</select>
+<span class="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+<span class="sep"></span>
+<button class="tool rec${Rec.on?' live':''}" data-act="rec" aria-pressed="${Rec.on}">${Rec.on?`■ 停止录音 <span id="recT" class="num">${fmt((Date.now()-Rec.t0)/1000)}</span>`:'● 录音'}</button>
+<label class="tool-l">导入录音<input type="file" id="recFile" accept="audio/*,video/*" hidden></label>
+</div>
+${stuck(i)?'<p class="warn">最近 4 轮都卡在这一档，换个练法：拆成两小节、换节奏型，或者录音对比</p>':''}
+<p class="ask">连续吹 3 遍，干净的有几遍？</p>
+<div class="res">${opts.map(([k,h])=>`<button data-act="log" data-id="${esc(i.id)}" data-k="${k}" aria-label="${k} 遍干净，${h}"><b class="num">${k}</b><small>${h}</small></button>`).join('')}</div>
+<input class="note" placeholder="哪里出问题？（可选，随结果一起保存）" aria-label="备注">
+${f?`<p class="fb k${f.k}">${f.k===3?'干净，':f.k===2?'正好在拉伸区，':'先退一档，'}下一轮 <b class="num">${esc(f.next)}</b> bpm</p>`:''}
+${tl.length?`<ul class="rounds">${tl.map(l=>`<li><span class="num">${esc(l.b)}</span> · ${esc(l.k)}/3${l.n?' · '+esc(l.n):''}</li>`).join('')}</ul>`:''}
+${cl.length?`<details class="clips" data-id="${esc(i.id)}"${openClips.has(i.id)?' open':''}><summary>本项录音 · ${cl.length} 条</summary><ul>${cl.map(c=>`<li><span>${esc(c.d.slice(5))}${c.bpm?` · <span class="num">${esc(c.bpm)}</span> bpm`:''}${c.dur?' · '+fmt(c.dur):''}</span><audio controls preload="metadata" src="${esc(urlOf(c))}"></audio><a href="${esc(urlOf(c))}" download="${esc(clipName(c))}">保存</a><button class="ghost" data-act="clipdel" data-cid="${esc(c.id)}">删除</button></li>`).join('')}</ul></details>`:''}
+<div class="fnav"><button class="ghost" data-act="prev">← 上一项</button><span class="mut kh">3 2 1 0 记录 · ↑↓ 切换 · 空格 节拍器 · R 录音</span><button class="pri" data-act="next">下一项 →</button></div>
+</section>`}
+function tree(did,plan){
+  const row=(x,short)=>`<button class="row${x.id===sel?' on':''}${did.has(x.id)?' did':''}${plan.has(x.id)?' plan':''}" data-act="pick" data-id="${esc(x.id)}"><span class="n">${esc(short??label(x))}</span><span class="t num">${x.cur==null?'—':esc(x.cur)}</span></button>`;
+  const body=arr=>{let out='',last=null;for(const x of arr){const m=String(x.name).split(' · ');if(m.length>1){if(m[0]!==last){out+=`<div class="sub">${esc(m[0])}</div>`;last=m[0]}out+=row(x,m.slice(1).join(' · '))}else{if(last!==null)out+='<div class="sub"></div>';last=null;out+=row(x)}}return out};
+  const grp=(g,arr,extra)=>{const open=isOpen(g,arr),p=arr.filter(i=>plan.has(i.id)),dp=p.filter(i=>did.has(i.id)).length,da=arr.filter(i=>did.has(i.id)).length;
+    return `<div class="grp${open?' open':''}"><button class="gh" data-act="fold" data-g="${esc(g)}" aria-expanded="${open}"><span class="chev" aria-hidden="true">›</span><span class="gn">${esc(g)}</span><span class="gm num">${p.length?`${dp}/${p.length}`:da?`${da} 已练`:''}</span></button>${open?`<div class="gb">${body(arr)}${extra||''}</div>`:''}</div>`};
+  const ex=S.items.filter(i=>i.cat==='extra'&&i.on!==false).sort((a,b)=>(a.ord||0)-(b.ord||0));
+  return [...groups(i=>i.on!==false&&i.cat!=='extra')].map(([g,arr])=>grp(g,arr)).join('')+
+    grp('加练',ex,`<form class="qadd" id="fQuick"><input name="name" required placeholder="新建，如：长音" aria-label="加练名称"><input name="target" type="number" placeholder="目标" aria-label="目标速度（可空）"><button>添加</button></form>`);
+}
+function rToday(){
+  const v=$('#v-today');
+  if(!S.items.length){v.innerHTML=`<div class="empty">${mode==='loading'?'正在读取练习数据…':'还没有练习项，去 <a href="#items">练习项</a> 里添加。'}</div>`;return}
+  const t=TODAY(),tl=allLogs().filter(l=>l.d===t),did=new Set(tl.map(l=>l.i)),ids=todayIds(),plan=new Set(ids);
+  if(!sel||!find(sel))sel=ids.find(x=>!did.has(x))||ids[0]||S.items[0].id;
+  const nDone=ids.filter(x=>did.has(x)).length,extra=[...did].filter(x=>!plan.has(x)).length,cur=find(sel);
+  v.innerHTML=`<div class="tbar"><div><h2>今日 <span class="num">${esc(t.slice(5).replace('-','/'))}</span></h2><span class="mut">计划 ${nDone} / ${ids.length} 项已练${extra?` · 另练 ${extra} 项`:''}</span></div>
+<div class="ctl"><button class="ghost" data-act="undo">撤销上一条</button><button class="ghost" data-act="replan">重排</button></div></div>
+<div class="pbar"><i style="width:${ids.length?nDone/ids.length*100:0}%"></i></div>
+<button class="mlist" data-act="sheet" aria-label="打开练习清单"><span class="ml-t">☰ 练习清单</span><span class="mut num">${nDone}/${ids.length}</span></button>
+<div class="today"><nav class="list" aria-label="练习项"><div class="sheethead"><b>练习清单</b><button data-act="sheet">完成</button></div><p class="legend"><i></i>今日计划</p>${tree(did,plan)}</nav>
+<div class="focus-wrap">${cur?focusPanel(cur,tl.filter(l=>l.i===cur.id)):''}</div></div>`;
+}
+function move(dx){
+  const ids=todayIds(),it=find(sel);
+  let list=ids.includes(sel)?ids:(it?S.items.filter(i=>i.group===it.group&&i.on!==false).sort((a,b)=>(a.ord||0)-(b.ord||0)).map(i=>i.id):ids);
+  if(!list.length)return;const ix=Math.max(0,list.indexOf(sel));sel=list[(ix+dx+list.length)%list.length];
+  const g=find(sel)?.group;if(g&&FOLD[g]===false){FOLD[g]=true;saveFold()}
+  render();
+}
+
+/* ---------- render: progress ---------- */
+function rProgress(){
+  const v=$('#v-progress'),L=allLogs(),days=new Set(L.map(l=>l.d));
+  const now=new Date(),d30=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-29));
+  const st=S.items.filter(stuck),noted=L.filter(l=>l.n).slice(-30).reverse(),logged=S.items.filter(i=>L.some(l=>l.i===i.id));
+  const prevSel=$('#chSel')?.value;
+  const kc=i=>{const p=Math.round(ratio(i)*100);return `<div class="kc" style="background:color-mix(in srgb,var(--acc) ${i.cur==null?0:Math.max(8,(p-50)*1.8)}%,transparent);${p>80?'color:#fff':''}" title="目标 ${esc(i.target)}"><b>${esc(keyName(i.name))}</b><span class="num">${i.cur==null?'—':esc(i.cur)}</span></div>`};
+  const lad=arr=>`<div class="lad">${arr.map(i=>`<div class="lr"><span>${esc(label(i))}</span><div class="track"><i class="${done(i)?'full':''}" style="width:${Math.round(ratio(i)*100)}%"></i></div><span class="num">${i.cur==null?'—':esc(i.cur)} / ${i.target?esc(i.target):'—'}</span></div>`).join('')}</div>`;
+  const secs=[...groups()].map(([g,arr])=>{const c=arr[0].cat,keys=c==='scale'||c==='251'?arr.filter(i=>isKey(i.name)):[],rest=arr.filter(i=>!keys.includes(i));
+    return `<h2 class="sec">${esc(g)}</h2>${keys.length?`<div class="keys">${keys.map(kc).join('')}</div><p class="mut" style="margin:4px 0 10px">颜色越深，越接近目标 ${esc(keys[0].target)} bpm</p>`:''}${rest.length?lad(rest):''}`}).join('');
+  v.innerHTML=`<div class="stats"><div><span class="num">${days.size}</span><span class="mut">练习天数</span></div><div><span class="num">${[...days].filter(d=>d>=d30).length}</span><span class="mut">近 30 天</span></div><div><span class="num">${L.length}</span><span class="mut">记录轮数</span></div><div><span class="num">${S.items.filter(done).length}/${S.items.length}</span><span class="mut">已达标项</span></div></div>
+${secs}
+<div class="two sec"><div><h2>单项速度曲线</h2><select id="chSel" aria-label="选择练习项" style="margin-top:10px">${logged.map(i=>`<option value="${esc(i.id)}">${esc(i.group)} · ${esc(label(i))}</option>`).join('')||'<option value="">还没有记录</option>'}</select>
+<div class="fig"><svg id="chart" role="img" aria-label="速度曲线"></svg></div><p class="mut">点的颜色：绿 3/3，蓝 2/3，红 ≤1/3；虚线是目标</p></div>
+<div><h2>需要换方法</h2>${st.length?`<ul class="notes">${st.map(i=>`<li>${esc(i.group)} · ${esc(label(i))} <span class="mut">卡在 ${esc(i.cur)} bpm 附近</span></li>`).join('')}</ul>`:'<p class="mut">目前没有卡住的项目。</p>'}
+<h2 class="sec">最近的问题备注</h2>${noted.length?`<ul class="notes">${noted.map(l=>{const i=find(l.i);return `<li><span class="mut">${esc(l.d.slice(5))} · ${esc(i?label(i):'')} · ${esc(l.b)}</span><br>${esc(l.n)}</li>`}).join('')}</ul>`:'<p class="mut">记录时写一句「哪里出问题」，这里会汇总。</p>'}</div></div>`;
+  if(prevSel&&logged.some(i=>i.id===prevSel))$('#chSel').value=prevSel;
+  chartRO.disconnect();chartRO.observe($('#chart'));
+}
+
+function drawChart(){
+  const s=$('#chart');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const it=find($('#chSel')?.value),L=it?itemLogs(it.id):[];
+  if(!L.length){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" class="ax">还没有记录</text>`;return}
+  const pl=38,pr=12,pt=12,pb=24,vals=L.map(l=>l.b).concat(+it.target),lo=Math.min(...vals)-8,hi=Math.max(...vals)+8;
+  const x=j=>pl+(L.length===1?(W-pl-pr)/2:j*(W-pl-pr)/(L.length-1)),y=b=>pt+(hi-b)/(hi-lo)*(H-pt-pb);
+  const tk=[0,1,2,3].map(j=>Math.round(lo+(hi-lo)*j/3));const col=k=>k===3?'var(--ok)':k===2?'var(--acc)':'var(--bad)';
+  s.innerHTML=tk.map(t=>`<line x1="${pl}" x2="${W-pr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end" class="ax">${t}</text>`).join('')+
+  `<line x1="${pl}" x2="${W-pr}" y1="${y(+it.target)}" y2="${y(+it.target)}" stroke="var(--ok)" stroke-dasharray="5 4"/>`+
+  `<polyline fill="none" stroke="var(--mut)" stroke-width="1.5" points="${L.map((l,j)=>x(j)+','+y(l.b)).join(' ')}"/>`+
+  L.map((l,j)=>`<circle cx="${x(j)}" cy="${y(l.b)}" r="5" fill="${col(l.k)}"><title>${esc(l.d)} ${esc(l.b)} bpm ${esc(l.k)}/3</title></circle>`).join('')+
+  (W>520?`<text x="${pl}" y="${H-6}" class="ax">${esc(L[0].d.slice(5))}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" class="ax">${esc(L[L.length-1].d.slice(5))}</text>`:'');
+}
+const chartRO=new ResizeObserver(drawChart);
+
+/* ---------- render: items ---------- */
+function rItems(){
+  const v=$('#v-items');
+  v.innerHTML=`<section class="card2"><h2>手机和电脑同步</h2>
+${SYNC.gist?`<p>状态：<b id="syncst">${esc(syncLine())}</b>${SYNC.err?` · <span style="color:var(--bad)">${esc(SYNC.err)}</span>`:''}</p><div class="synrow"><button data-act="syncnow">立即同步</button><button class="ghost" data-act="syncoff">断开这台设备</button></div><p class="mut">记录存在你 GitHub 账号下的一个私密 Gist 里。打开页面、记录练习、切回这个页面时都会自动同步。录音不同步，只留在录的那台设备上。</p>`
+:`<p class="mut">现在记录只存在这台设备上。想让手机和电脑共用一份记录，在每台设备上各连一次：</p>
+<ol class="mut steps"><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=sax-practice" target="_blank" rel="noopener">打开 GitHub 生成令牌</a>：只勾 gist（已预选），有效期可选 No expiration，点最下面 Generate token</li><li>复制 ghp_ 开头的令牌，粘贴到下面点连接；另一台设备用同一个令牌再连一次</li></ol>
+<form class="synrow" id="fSync"><input name="token" type="password" autocomplete="off" placeholder="粘贴 GitHub 令牌" required style="flex:1 1 240px"><button class="pri">连接</button></form>
+<p class="mut">令牌只保存在这台设备的浏览器里，只能读写你的 Gist，碰不到代码仓库。</p>`}</section>
+<h2>每日清单规则</h2><p class="mut">音阶和 2-5-1：每天 12 个调逐个练，最后再连起来吹一遍（12 调连奏）。曲子和练习曲：按段落顺序，取最前面还没达标的几段，按拆段 → 整段 → 全曲往上走。「加练」里的项目不进计划，想练时在左边点开就行。</p>
+<div style="display:flex;gap:16px;flex-wrap:wrap"><label class="mut">每首曲子段数 <input type="number" min="1" max="10" data-set="nSeg" value="${esc(S.set.nSeg)}" style="width:5em"></label></div>
+${[...groups()].map(([g,arr])=>`<h2 class="sec">${esc(g)} <span class="mut">${esc(CATS[arr[0].cat]||'')}</span></h2><div class="scroll"><table><thead><tr><th>名称</th><th>位置 / 备注</th><th>当前</th><th>目标</th><th>提速</th><th>退速</th><th>方向</th><th>启用</th><th></th></tr></thead><tbody>
+${arr.map(i=>`<tr><td><input data-id="${esc(i.id)}" data-f="name" value="${esc(i.name)}"></td><td><input data-id="${esc(i.id)}" data-f="loc" value="${esc(i.loc||'')}"></td>
+${['cur','target','up','down'].map(f=>`<td><input class="n" type="number" data-id="${esc(i.id)}" data-f="${f}" value="${esc(i[f]??'')}"></td>`).join('')}
+<td><select data-id="${esc(i.id)}" data-f="dir"><option value="1">越快越难</option><option value="-1" ${dir(i)<0?'selected':''}>越慢越难</option></select></td>
+<td><input type="checkbox" data-id="${esc(i.id)}" data-f="on" ${i.on!==false?'checked':''} style="min-height:0;width:20px;height:20px"></td>
+<td><button data-act="del" data-id="${esc(i.id)}">删除</button></td></tr>`).join('')}</tbody></table></div>`).join('')}
+<h2 class="sec">添加一项</h2><form class="add" id="fAdd">
+<label>类别<select name="cat">${Object.entries(CATS).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>
+<label>分组<input name="group" required placeholder="如：三连音音阶"></label><label>名称<input name="name" required placeholder="如：Eb 或 第一段"></label>
+<label>当前速度（可空）<input name="cur" type="number"></label><label>目标速度<input name="target" type="number" required></label>
+<label>提速步长<input name="up" type="number" value="4"></label><label>位置 / 备注<input name="loc"></label><button class="pri">添加</button></form>
+<h2 class="sec">新曲子 / 练习曲（按段落拆）</h2><form class="add" id="fTune">
+<label>类别<select name="cat"><option value="tune">曲子</option><option value="etude">练习曲</option></select></label><label>名称<input name="group" required placeholder="如：Donna Lee"></label>
+<label>目标速度<input name="target" type="number" required></label><label>提速步长<input name="up" type="number" value="4"></label>
+<label class="wide">段落（每行一段，按练习顺序；最后几行可以写「整段」「全曲」）<textarea name="segs" required placeholder="A 1–4 小节&#10;A 5–8 小节&#10;B 段&#10;全曲"></textarea></label><button class="pri">添加整首</button></form>
+<h2 class="sec">装到手机桌面</h2><p class="mut">iPhone：用 Safari 打开这个页面 → 分享 → 添加到主屏幕。之后像 App 一样全屏打开，也不容易被系统清掉本地数据。安卓：Chrome 菜单 → 添加到主屏幕。</p>
+<h2 class="sec">备份</h2><p class="mut">导出全部练习项和记录（JSON），需要时贴回来导入。</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button data-act="export">导出并复制</button><button data-act="import">导入（覆盖现有数据）</button></div>
+<textarea id="bk" aria-label="备份数据"></textarea>`;
+}
+
+
+/* ---------- main render ---------- */
+const curView=()=>{const h=location.hash.slice(1);return ['today','progress','items'].includes(h)?h:'today'};
+function renderSub(){const s=$('#sub');if(!s)return;const L=allLogs(),last=L.length?L[L.length-1].d:null,gap=last?Math.round((new Date(TODAY())-new Date(last))/864e5):null;
+  s.textContent=(last?(gap===0?'今天练过了':`上次练习 ${gap} 天前`):'还没有练习记录')+' · '+syncLine()}
+function render(focusId){
+  for(const c of document.querySelectorAll('[data-card]'))if(c.dataset.card!==focusId)keep[c.dataset.card]={b:c.querySelector('.bpm').value,n:c.querySelector('.note').value};
+  delete keep[focusId];
+  const view=curView(),ls=document.querySelector('.today .list'),lst=ls?ls.scrollTop:0;
+  for(const a of document.querySelectorAll('nav.tabs a'))a.classList.toggle('on',a.dataset.v===view);
+  for(const s of document.querySelectorAll('.view'))s.classList.toggle('on',s.id==='v-'+view);
+  if(view!=='today')document.body.classList.remove('sheet');
+  renderSub();wake(view==='today');
+  if(view==='today'){rToday();for(const [id,k] of Object.entries(keep)){const c=document.querySelector('[data-card="'+id+'"]');if(c){c.querySelector('.bpm').value=k.b;c.querySelector('.note').value=k.n}}const l2=document.querySelector('.today .list');if(l2)l2.scrollTop=lst}
+  else if(view==='progress')rProgress();else rItems();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='log')logResult(b.dataset.id,+b.dataset.k);
+  else if(a==='pick'){sel=b.dataset.id;const m=document.body.classList.contains('sheet');document.body.classList.remove('sheet');render();if(m)scrollTo(0,0)}
+  else if(a==='sheet'){document.body.classList.toggle('sheet')}
+  else if(a==='syncnow')syncNow();
+  else if(a==='syncoff'){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='确认断开？再点一次';return}syncOff()}
+  else if(a==='fold'){const g=b.dataset.g;FOLD[g]=!isOpen(g,S.items.filter(i=>i.group===g));saveFold();render()}
+  else if(a==='met')metToggle();
+  else if(a==='rec')recToggle();
+  else if(a==='clipdel'){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='确认删除';return}delClip(b.dataset.cid)}
+  else if(a==='next')move(1);else if(a==='prev')move(-1);
+  else if(a==='step'){const x=document.querySelector('.focus .bpm');if(x)x.value=Math.max(20,(num(x.value)||0)+ +b.dataset.d)}
+  else if(a==='undo')undo();
+  else if(a==='replan'){buildPlan();saveState();render()}
+  else if(a==='del'){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='确认删除';return}S.items=S.items.filter(i=>i.id!==b.dataset.id);saveState();render()}
+  else if(a==='export'){const t=JSON.stringify(pack());$('#bk').value=t;try{navigator.clipboard.writeText(t).then(()=>status('已复制到剪贴板'),()=>status('已导出到下方文本框'))}catch(_){status('已导出到下方文本框')}}
+  else if(a==='import'){let d;try{d=JSON.parse($('#bk').value)}catch(_){status('文本框里不是有效的备份数据');return}
+    if(!d||!d.state||!Array.isArray(d.state.items)){status('备份格式不对');return}
+    if(!b.dataset.armed){b.dataset.armed=1;b.textContent='确认覆盖？再点一次';return}
+    S=normState(d.state);S.plan=null;LOGS=d.logs||{};DEL=[];saveState();for(const m of Object.keys(LOGS))saveMonth(m);status('已导入');render()}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='metPat'){Met.pat=t.value;try{localStorage.setItem('saxPat',t.value)}catch(_){}return}
+  if(t.id==='recFile'&&t.files&&t.files[0]){const fl=t.files[0];addClip({item:sel,bpm:curBpm(),name:fl.name,blob:fl}).then(()=>render());return}
+  if(t.id==='chSel'){drawChart();return}
+  if(t.dataset.set){S.set[t.dataset.set]=Math.max(1,+t.value||1);S.plan=null;saveState();return}
+  if(t.dataset.f){const i=find(t.dataset.id);if(!i)return;const f=t.dataset.f;
+    i[f]=f==='on'?t.checked:f==='dir'?+t.value:['cur','target','up','down'].includes(f)?num(t.value):t.value;
+    if(f==='cur'&&!(i.cur>0))i.cur=null;
+    if(f==='target'&&!i.target)i.target=100;saveState();status('已保存')}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=new FormData(e.target),g=k=>String(f.get(k)||'').trim();
+  const base=S.items.reduce((m,i)=>Math.max(m,i.ord||0),0);
+  if(e.target.id==='fSync'){syncConnect(g('token'));return}
+  if(e.target.id==='fQuick'){document.body.classList.remove('sheet');const it={id:uid(),cat:'extra',group:'加练',name:g('name'),loc:'',cur:null,target:num(g('target')),up:4,down:6,dir:1,on:true,ord:base+1};if(!it.name)return;S.items.push(it);sel=it.id;FOLD['加练']=true;saveFold();saveState();render();return}
+  if(e.target.id==='fAdd'){S.items.push({id:uid(),cat:g('cat'),group:g('group'),name:g('name'),loc:g('loc'),cur:num(g('cur')),target:num(g('target'))||100,up:num(g('up'))||4,down:6,dir:1,on:true,ord:base+1})}
+  else if(e.target.id==='fTune'){g('segs').split('\n').map(s=>s.trim()).filter(Boolean).forEach((s,j)=>S.items.push({id:uid(),cat:g('cat'),group:g('group'),name:s,loc:'',cur:null,target:num(g('target'))||120,up:num(g('up'))||4,down:6,dir:1,on:true,ord:base+1+j}))}
+  S.plan=null;saveState();status('已添加');render();
+});
+window.addEventListener('hashchange',()=>render());
+
+document.addEventListener('keydown',e=>{
+  if(!$('#v-today').classList.contains('on')||e.metaKey||e.ctrlKey||e.altKey)return;
+  const t=e.target,tag=t.tagName;
+  if(tag==='TEXTAREA'||tag==='SELECT'||(tag==='INPUT'&&!t.classList.contains('bpm')))return;
+  if(tag==='INPUT'&&/^[0-9]$/.test(e.key))return;
+  if(e.key===' '&&tag!=='INPUT'){e.preventDefault();metToggle();return}
+  if((e.key==='r'||e.key==='R')&&tag!=='INPUT'){e.preventDefault();recToggle();return}
+  if(/^[0-3]$/.test(e.key)&&sel){e.preventDefault();logResult(sel,+e.key)}
+  else if(e.key==='ArrowDown'){e.preventDefault();move(1)}
+  else if(e.key==='ArrowUp'){e.preventDefault();move(-1)}
+});
+
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.clips')){d.open?openClips.add(d.dataset.id):openClips.delete(d.dataset.id)}},true);
+/* ---------- load ---------- */
+{
+  let a=null,b=null,d=null;
+  try{a=JSON.parse(localStorage.getItem('saxS')||'null');b=JSON.parse(localStorage.getItem('saxL')||'null');d=JSON.parse(localStorage.getItem('saxDel')||'null')}catch(_){}
+  S=a&&Array.isArray(a.items)?normState(a):normState({items:JSON.parse(JSON.stringify(DEFAULT_ITEMS)),updated:0});
+  LOGS=b&&typeof b==='object'?b:{};DEL=Array.isArray(d)?d:[];mode='local';
+}
+render();
+(async()=>{try{CLIPS=(await idb('readonly',s=>s.getAll()))||[]}catch(_){CLIPS=[]}render();if(SYNC.gist)syncNow(true)})();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake(curView()==='today');if(SYNC.gist&&Date.now()-SYNC.last>20000)syncNow(true)}});
+setInterval(renderSub,60000);
+}
+</script>
+</body>
+</html>
