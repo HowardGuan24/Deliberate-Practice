@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>音程听辨练习</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#541129">
+<meta name="apple-mobile-web-app-title" content="音程听辨">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><link rel="icon" href="../icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#541129;--deep:#390a1b;--ink:#fff3ea;--soft:#eabfc6;--brass:#edc766;--line:#8d4359}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+main{max-width:760px;margin:auto;padding:20px 16px 56px}
+h1{font-size:30px;line-height:1.15;margin:0 0 8px;font-weight:800}h2{font-size:21px;margin:32px 0 8px}
+p{margin:0 0 12px;max-width:42em}.soft{color:var(--soft);font-size:14px}a{color:var(--brass)}
+[hidden]{display:none!important}
+nav{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:16px}nav a{padding:10px 0;min-height:44px;text-decoration:none;color:var(--soft)}nav a[aria-current]{color:var(--brass);font-weight:800;box-shadow:inset 0 -3px var(--brass)}
+button,input{font-family:inherit;font-size:17px;line-height:1.3;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:12px;min-height:50px;padding:10px 14px}
+button{font-weight:500;cursor:pointer}input{font-size:16px;width:100%}
+button:hover:not(:disabled){border-color:var(--brass)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.main,[aria-pressed=true]{background:var(--brass);color:#33091a;border-color:var(--brass);font-weight:800}
+.keys{display:flex;justify-content:center;gap:clamp(24px,9vw,72px);margin:14px 0 22px}
+.keys i{width:clamp(84px,24vw,150px);aspect-ratio:1;border-radius:50%;border:11px solid #a97c30;background:radial-gradient(circle at 35% 28%,#fff,#dccbd0 55%,#a78f9b);box-shadow:0 11px 0 var(--deep);opacity:.5}
+.keys i.on{opacity:1;border-color:var(--brass);transform:translateY(6px);box-shadow:0 5px 0 var(--deep)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.row button{flex:1 1 120px}
+#sets button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;margin:10px 0;padding:13px 16px}#sets small{grid-column:1/-1;font-size:14px;font-weight:400}
+.prog{height:8px;border-radius:4px;background:var(--deep);margin:10px 0}.prog b{display:block;height:100%;border-radius:4px;background:var(--brass);width:0}
+#fb{background:var(--deep);border-radius:16px;padding:16px;margin:14px 0}#fb strong{font-size:23px;display:block;line-height:1.3}#fb p{margin:4px 0}
+.big{font-size:58px;font-weight:800;line-height:1.1;color:var(--brass)}
+.bar{display:grid;grid-template-columns:4em 1fr 8.5em;gap:10px;align-items:center;margin:8px 0;font-size:14px}.bar .prog{height:16px;margin:0;position:relative}
+.line .prog::after{content:"";position:absolute;left:85%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+ul,ol{padding-left:1.3em}#sax,#todo{list-style:none;padding:0}#sax li,#todo li{margin:10px 0}label{display:block;margin:10px 0}
+</style></head><body><main>
+<nav><a href="#practice" id="n1">练习</a><a href="#progress" id="n2">进度</a><a href="../">萨克斯练习</a></nav>
+<section id="home">
+<h1>音程听辨练习</h1><p id="advice"></p>
+<div class="row" id="env"><button data-e="commute">通勤，在心里唱</button><button data-e="home">在家，唱出声</button></div>
+<div class="row" id="stage"><button data-s="3">大二、小三、大三</button><button data-s="4">再加纯四度</button></div>
+<div class="keys" aria-hidden="true"><i></i><i></i></div>
+<button id="resume" class="main" style="width:100%" hidden></button>
+<div id="sets"></div>
+<p class="soft" id="envtip"></p>
+<div id="todobox" hidden><h2>今天的错题，用萨克斯吹</h2><p class="soft">先吹带中间音的，再直接跳过去。音名是中音萨克斯记谱音。</p><ol id="todo"></ol></div>
+</section>
+<section id="quiz" hidden>
+<h1 id="num"></h1><div class="prog"><b id="pb"></b></div>
+<div class="keys" aria-hidden="true"><i></i><i></i></div>
+<p id="tip"></p>
+<div class="row"><button id="play" class="main"></button></div><div class="row" id="ans"></div>
+<div id="fb" hidden aria-live="polite"><strong id="ft"></strong><p id="fn"></p><p class="soft" id="fc"></p><div class="row" id="fr"></div><div class="row" id="fg"></div></div>
+<div class="row"><button id="pause">稍后继续</button><button id="quit">放弃这一组</button></div>
+</section>
+<section id="res" hidden>
+<h1 id="rt"></h1><div class="big" id="score"></div><p id="sum"></p>
+<div id="saxbox"><h2>错题，用萨克斯吹</h2><p class="soft">现在不方便就先跳过，首页会留着今天的错题。</p><ol id="sax"></ol></div>
+<button id="back" class="main" style="width:100%">完成</button>
+</section>
+<section id="prog" hidden>
+<h1>练习进度</h1><p id="pline"></p>
+<h2>成绩保存在哪里</h2><p id="sync"></p>
+<div class="row" id="on" hidden><button id="now">立即同步</button><button id="off">断开这台设备</button></div>
+<p id="glink" hidden><a id="gurl" target="_blank" rel="noopener">打开保存成绩的 Gist</a>，把这个链接给别的 AI 就能分析。拿到链接的人都能看，别公开发。</p>
+<form id="conn" hidden><p class="soft">想让手机和电脑共用成绩，每台设备连一次。<a href="https://github.com/settings/tokens/new?scopes=gist&description=sax-practice" target="_blank" rel="noopener">在 GitHub 生成令牌</a>，只勾 gist，再粘贴到这里。令牌只存在这台设备的浏览器里。</p>
+<label>GitHub 令牌<input id="token" type="password" autocomplete="off" required></label><button class="main">连接</button></form>
+<div class="row"><button id="copy">复制进度报告给 AI</button></div><textarea id="out" readonly hidden aria-label="进度报告" style="width:100%;height:160px;font-size:16px;background:var(--deep);color:var(--ink)"></textarea>
+<h2>混合练习成绩</h2><p class="soft">每天取最后一组。竖线是 17 题的进阶线。</p><div id="hist" class="line"></div>
+<h2>最近 7 天各音程正确率</h2><p class="soft">只算对比和混合两种听辨。</p><div id="acc"></div><p id="conf"></p>
+<h2>我的参考歌曲</h2><p class="soft">换成你真正熟的歌，要用开头两个音是这个音程的。留空就用默认的。</p><div id="songs"></div>
+<h2>现在有哪些功能</h2><ul>
+<li>对比、混合、先唱再核对三种练习，每题最多听 3 次</li><li>答完说明音程的色彩和参考歌曲，可以对比听</li><li>最近错得多的音程，混合练习里会多出几题</li>
+<li>通勤和在家两种模式，中途可以停下，稍后继续</li><li>打开过一次后，没有网络也能练，联网后再同步</li><li>成绩同步到私密 Gist，附字段说明，方便别的 AI 分析</li></ul>
+</section>
+</main><script>{
+const I={2:{n:'大二度',fill:[0,2],h:'一个全音',c:'do 到 re，平稳地迈一步',s:'《两只老虎》'},3:{n:'小三度',fill:[0,2,3],h:'全音 + 半音',c:'la 到 do，像小调，偏暗',s:'《绿袖子》'},4:{n:'大三度',fill:[0,2,4],h:'全音 + 全音',c:'do 到 mi，像大调，偏明亮',s:'《When the Saints Go Marching In》'},5:{n:'纯四度',fill:[0,2,4,5],h:'大三度 + 半音',c:'sol 到 do，像回到家',s:'《友谊地久天长》'}};
+const M={con:{t:'对比：小三和大三',n:10,m:'约 4 分钟',d:'只有两个选项，专攻最容易混的一对。'},mix:{t:'混合听辨',n:20,m:'约 8 分钟',d:'起始音随机，错得多的多出几题。计入进阶成绩。'},sing:{t:'看名字，先唱再核对',n:8,m:'约 3 分钟',d:'只给起始音，先唱出第二个音，再听答案自评。'}};
+const L='CDEFGAB',P=[0,2,4,5,7,9,11],$=i=>document.getElementById(i),name=a=>I[a]?.n||'不确定',rnd=n=>Math.floor(Math.random()*n);
+const sh=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const day=t=>{const d=new Date(t);return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
+// 中音萨克斯记谱音 = 实际音 + 9 个半音；选升降号最少的拼写
+function spell(r,k){const w=r+9;let best;for(let l=0;l<7;l++){const al=((w-P[l])%12+18)%12-6;if(Math.abs(al)>1)continue;let c=al>0&&'DGA'.includes(L[l])?.2:0;
+const ns=I[k].fill.map((f,i)=>{const m=w+f,q=(l+i)%7,a=((m-P[q])%12+18)%12-6;c+=Math.abs(a)+(Math.abs(a)>1?9:0)+((q===2||q===6)&&a>0||(q===0||q===3)&&a<0?.5:0);return L[q]+({'-2':'♭♭','-1':'♭',0:'',1:'♯',2:'×'}[a])+(Math.floor((m-a)/12)-1)});if(!best||c<best.c)best={c,ns}}return best.ns}
+
+/* ---------- 成绩 ---------- */
+let S={m:'',ks:[],q:[],i:0,log:[],p:0,a:null,stage:3,env:'commute',paused:false,done:''},H={},songs=get('earSongs')||{};
+// log 每项：[起始音 MIDI（实际音高）, 正确音程半音数, 回答半音数（0 = 不确定或没唱准）, 播放次数]
+function clean(d){if(!d||!M[d.mode]||!Array.isArray(d.log)||!d.log.length||!(+d.t>0))return null;const log=d.log.map(x=>Array.isArray(x)?x.slice(0,4).map(Number):[]).filter(x=>x.length===4&&x.every(Number.isFinite)&&I[x[1]]&&x[0]>30&&x[0]<100);
+return log.length?{t:+d.t,day:/^\d{4}-\d\d-\d\d$/.test(d.day)?d.day:day(+d.t),mode:d.mode,range:(Array.isArray(d.range)?d.range:[]).map(Number).filter(k=>I[k]),env:d.env==='home'?'home':'commute',n:log.length,ok:log.filter(x=>x[1]===x[2]).length,plays:log.reduce((s,x)=>s+x[3],0),log}:null}
+const load=o=>{const R={};for(const[k,v]of Object.entries(o||{})){const d=/^s[\d-]+$/.test(k)&&clean(v);if(d)R[k]=d}return R};
+const save=()=>put('earState',S),all=()=>Object.values(H).sort((a,b)=>a.t-b.t),range=()=>S.stage===4?[2,3,4,5]:[2,3,4],avg=d=>d.plays/d.n;
+const mixDays=()=>{const by={};all().forEach(d=>{if(d.mode==='mix')by[d.day]=d});return Object.values(by)};
+function stats(sets){const s={},c={};for(const d of sets)if(d.mode!=='sing')for(const[,k,a]of d.log){s[k]??=[0,0];s[k][1]++;if(a===k)s[k][0]++;else if(I[a]){const p=[k,a].sort().join('-');c[p]=(c[p]||0)+1}}return{s,c:Object.entries(c).sort((a,b)=>b[1]-a[1])}}
+const week=()=>all().filter(d=>d.t>Date.now()-7*864e5);
+function advice(){const st=mixDays().filter(d=>d.range.length===S.stage),l=st.at(-1),l3=st.slice(-3);
+if(!l)return'从上到下做完三组，大约 15 分钟。可以分成几段做。';if(l3.length===3&&l3.every(d=>d.ok>=17&&avg(d)<=2))return S.stage===3?'最近 3 个练习日都达标，可以加入纯四度了。':'最近 3 个练习日都达标，可以安排下一阶段了。';
+return l.ok<12?'上次混合不到 12 题，下次先只做对比组。':`上次混合 ${l.ok}/${l.n}。连续 3 个练习日对 17 题以上、平均听 2 次以内，就进入下一步。`}
+function report(){const w=stats(week()),A=all();return`# 音程听辨练习记录
+
+最近更新：${new Date().toLocaleString('zh-CN')}
+练习目标：听出两个先后响起的音之间的上行音程，起始音随机。乐器是中音萨克斯。
+当前范围：${range().map(name).join('、')}
+进阶标准：连续 3 个练习日，混合组 20 题对 17 题以上，且平均每题听 2 次以内。
+当前建议：${advice()}
+累计：${new Set(A.map(d=>d.day)).size} 个练习日，${A.length} 组，${A.reduce((s,d)=>s+d.n,0)} 题。
+
+## 混合练习（每天最后一组，最近 30 个练习日）
+${mixDays().slice(-30).map(d=>`- ${d.day}：${d.ok}/${d.n}，平均听 ${avg(d).toFixed(1)} 次，范围 ${d.range.map(name).join('、')}`).join('\n')||'- 还没有'}
+
+## 最近 7 天各音程（对比和混合）
+${Object.entries(w.s).map(([k,[a,b]])=>`- ${name(k)}：${a}/${b}`).join('\n')||'- 还没有'}
+最常混：${w.c.slice(0,3).map(([p,n])=>p.split('-').map(name).join('和')+` ${n} 次`).join('，')||'暂无'}
+
+## 数据说明（ear-training.json）
+- sets：每组练习一条，键是编号。t 是完成时间（毫秒时间戳），day 是当地日期。
+- mode：con = 小三大三对比，mix = 混合听辨，sing = 先唱再核对（自评，不客观）。
+- range：这组出现的音程，用半音数表示：2 大二度，3 小三度，4 大三度，5 纯四度。
+- env：commute = 通勤，在心里唱；home = 在家，唱出声。
+- n 题数，ok 答对数，plays 总播放次数。
+- log 每题四个数：起始音 MIDI 编号（实际音高，记谱音要加 9）、正确音程、回答（0 = 不确定或没唱准）、播放次数。
+- 混合组会给最近错得多的音程多出题，比较不同日期时要看各音程的正确率。
+- 每组题数不多，单日的小幅波动不说明问题。
+`}
+
+/* ---------- 声音 ---------- */
+let ac,live=[],tm=[];
+function stop(){tm.forEach(clearTimeout);tm=[];live.forEach(o=>{try{o.stop()}catch{}});live=[];document.querySelectorAll('.keys i').forEach(e=>e.classList.remove('on'))}
+function tone(m,t,d){const o=ac.createOscillator(),g=ac.createGain();o.setPeriodicWave(ac.createPeriodicWave(new Float32Array(8),new Float32Array([0,1,.6,.42,.25,.16,.1,.06])));o.frequency.value=440*2**((m-69)/12);
+g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.03);g.gain.setValueAtTime(.35,t+d-.08);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02);live.push(o)}
+async function sound(groups){stop();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ac??=new(window.AudioContext||window.webkitAudioContext)();const mine=tm;if(ac.state!=='running')await ac.resume();if(mine!==tm)return;
+const lead=.25,t=ac.currentTime+lead;let at=0;for(const g of groups){g.forEach((m,i)=>{tone(m,t+at,.75);const on=i===0?0:i===g.length-1?1:-1;tm.push(setTimeout(()=>document.querySelectorAll('.keys').forEach(b=>[...b.children].forEach((e,j)=>e.classList.toggle('on',j===on))),(at+lead)*1000));at+=.8});at+=.6}
+tm.push(setTimeout(stop,(at+lead)*1000-400))}
+const pair=(r,k)=>[r,r+k],fill=(r,k)=>I[k].fill.map(x=>r+x),cur=()=>S.q[S.i];
+
+/* ---------- 出题和作答 ---------- */
+function pick(m){const ks=m==='con'?[3,4]:range(),n=M[m].n,k=ks.flatMap(x=>Array(Math.max(1,Math.floor(n/ks.length)-(m==='sing'?0:m==='con'?1:2))).fill(x));
+const s=stats(all().filter(d=>d.mode==='mix').slice(-3)).s,w=ks.map(x=>m==='mix'&&s[x]?.15+1-s[x][0]/s[x][1]:1),sum=w.reduce((a,b)=>a+b,0);
+while(k.length<n){let u=Math.random()*sum,i=0;while(i<w.length-1&&(u-=w[i])>0)i++;k.push(ks[i])}return{ks,k:sh(k)}}
+function begin(m){const{ks,k}=pick(m);let last=0;const q=k.map(x=>{let r;do r=53+rnd(18);while(r===last);last=r;return{r,k:x}});Object.assign(S,{m,ks,q,i:0,log:[],p:0,a:null,paused:false,done:''});save();show();hear()}
+function hear(){const x=cur();if(!x||S.a!==null||S.p>=3)return;S.p++;save();draw();sound([S.m==='sing'?[x.r]:pair(x.r,x.k)])}
+function answer(a){const x=cur();if(!x||S.a!==null||!S.p)return;S.a=a;S.log.push([x.r,x.k,a,S.p]);save();draw();if(a!==x.k)sound(a?[pair(x.r,x.k),pair(x.r,a)]:[pair(x.r,x.k),fill(x.r,x.k)]);else stop()}
+function reveal(){const x=cur();if(S.a!==null)return;S.a=-1;save();draw();sound([pair(x.r,x.k)])}
+function rate(ok){const x=cur();S.log.push([x.r,x.k,ok?x.k:0,S.p]);next()}
+function next(){stop();S.i++;S.p=0;S.a=null;if(S.i>=S.q.length)return finish();save();draw();hear()}
+function finish(){const t=Date.now(),id='s'+t+'-'+rnd(1e6);H[id]=clean({t,day:day(t),mode:S.m,range:S.ks,env:S.env,log:S.log});put('earSets',H);S.done=id;S.q=[];save();show();scrollTo(0,0);syncNow()}
+
+/* ---------- 显示 ---------- */
+function show(){const p=location.hash==='#progress',q=!p&&S.q.length&&!S.paused,r=!p&&!q&&H[S.done];$('prog').hidden=!p;$('quiz').hidden=!q;$('res').hidden=!r;$('home').hidden=!!(p||q||r);
+$('n1').toggleAttribute('aria-current',!p);$('n2').toggleAttribute('aria-current',p);if(p)progress();else if(q)draw();else if(r)result();else home()}
+const saxList=l=>l.map(([r,k])=>{const n=spell(r,k);return`<li>${I[k].n}：${n.join(' ')}${k>2?`，再吹 ${n[0]} ${n.at(-1)}`:''}<div class="row"><button data-r="${r}" data-k="${k}">听示范</button></div></li>`}).join('');
+const misses=sets=>{const o={};sets.forEach(d=>d.log.forEach(x=>{if(x[1]!==x[2])o[x[0]+'-'+x[1]]=x}));return Object.values(o)};
+function home(){const t=day(Date.now()),A=all(),T=A.filter(d=>d.day===t);$('advice').textContent=advice();
+document.querySelectorAll('#stage button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===S.stage));document.querySelectorAll('#env button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===S.env));
+$('resume').hidden=!S.q.length;$('resume').textContent=S.q.length?`继续：${M[S.m].t}，第 ${S.i+1} 题`:'';
+$('sets').innerHTML=Object.entries(M).map(([m,x])=>{const c=T.filter(d=>d.mode===m).length;return`<button data-m="${m}"><b>${x.t}</b><span>${c?`今天 ${c} 组`:x.n+' 题'}</span><small>${x.d}${x.m}</small></button>`}).join('');
+$('envtip').textContent=S.env==='commute'?'戴耳机，在心里唱就行。走路过马路时先别做。':'把音唱出声，做完用萨克斯吹错题。';
+const m=misses(T).slice(-5);$('todobox').hidden=!m.length;$('todo').innerHTML=saxList(m)}
+function draw(){const x=cur();if(!x)return;const sing=S.m==='sing',dn=S.a!==null,v=S.env==='commute'?'在心里唱':'唱出声';$('num').textContent=`第 ${S.i+1} 题，共 ${S.q.length} 题`;$('pb').style.width=S.i/S.q.length*100+'%';
+$('tip').textContent=sing?`从 ${spell(x.r,x.k)[0]} 往上${v}：${I[x.k].n}。`:`先${v}这两个音，听它的色彩。拿不准，再补上中间的音量一量。`;
+$('play').hidden=dn;$('play').disabled=S.p>=3;$('play').textContent=(sing?'听起始音':S.p?'重听':'播放')+`（还剩 ${3-S.p} 次）`;
+$('ans').hidden=dn;$('ans').innerHTML=sing?`<button data-v="1" class="main" ${S.p?'':'disabled'}>唱好了，听答案</button>`:[...S.ks,0].map(k=>`<button data-a="${k}" ${S.p?'':'disabled'}>${name(k)}</button>`).join('');
+$('fb').hidden=!dn;if(!dn)return;const ok=S.a===x.k;$('ft').textContent=sing?'你唱的和它一样吗？':ok?`对，是${name(x.k)}`:`是${name(x.k)}，你选了${name(S.a)}`;
+$('fn').textContent=`${spell(x.r,x.k).join(' ')}，${I[x.k].h}`;$('fc').textContent=`${I[x.k].c}。可以联想${songs[x.k]||I[x.k].s}的前两个音。`;
+$('fr').innerHTML='<button data-f="p">再听答案</button><button data-f="f">带中间音听</button>'+(!sing&&!ok&&S.a?`<button data-f="w">听${name(S.a)}对比</button>`:'');
+$('fg').innerHTML=sing?'<button data-g="1" class="main">唱准了</button><button data-g="0">没唱准</button>':`<button data-g="n" class="main">${S.i+1<S.q.length?'下一题':'看结果'}</button>`}
+function result(){const d=H[S.done],s={};d.log.forEach(([,k,a])=>{s[k]??=[0,0];s[k][1]++;if(a===k)s[k][0]++});$('rt').textContent=M[d.mode].t;$('score').textContent=d.ok+' / '+d.n;
+$('sum').textContent=Object.entries(s).map(([k,[a,b]])=>`${name(k)} ${a}/${b}`).join('，')+`。平均每题听 ${avg(d).toFixed(1)} 次。`+(d.mode==='mix'?d.ok>=17?'达到进阶线。':d.ok<12?'下次先只做小三和大三的对比。':'难度正合适，继续练。':'');
+const m=misses([d]).slice(0,3);$('saxbox').hidden=!m.length;$('sax').innerHTML=saxList(m)}
+const bar=(a,w,c)=>`<div class="bar"><span>${a}</span><div class="prog"><b style="width:${Math.round(w)}%"></b></div><span>${c}</span></div>`;
+function progress(){const A=all(),w=stats(week()),D=mixDays();$('pline').textContent=A.length?`练了 ${new Set(A.map(d=>d.day)).size} 天，一共 ${A.reduce((s,d)=>s+d.n,0)} 题。${advice()}`:'还没有成绩，先做一组练习。';
+$('hist').innerHTML=D.slice(-14).reverse().map(d=>bar(d.day.slice(5),d.ok/d.n*100,`${d.ok}/${d.n}，听 ${avg(d).toFixed(1)} 次`)).join('')||'做完第一组混合听辨后显示。';
+$('acc').innerHTML=Object.entries(w.s).map(([k,[a,b]])=>bar(name(k),a/b*100,`${a}/${b}`)).join('')||'最近 7 天没有听辨练习。';$('conf').textContent=w.c.length?'最常混的是'+w.c[0][0].split('-').map(name).join('和')+`，${w.c[0][1]} 次。`:'';syncUI()}
+$('songs').innerHTML=Object.entries(I).map(([k,x])=>`<label>${x.n}<input id="song${k}" data-k="${k}" placeholder="${x.s}"></label>`).join('');Object.keys(I).forEach(k=>$('song'+k).value=songs[k]||'');
+$('songs').oninput=e=>{songs[e.target.dataset.k]=e.target.value.trim();put('earSongs',songs)};
+
+/* ---------- 同步：单独的私密 Gist，不碰「萨克斯练习」的那一个 ---------- */
+const FILE='ear-training.json',DOC='音程听辨-说明和进度.md',Y=Object.assign({token:'',gist:'',last:0},get('earSync')),old=get('saxSync');if(!Y.token&&!Y.off&&old?.token)Y.token=old.token;
+let busy=false,again=false,err='';const keep=()=>put('earSync',Y);
+async function gh(path,method='GET',body){let r;try{r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+Y.token,...(body?{'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body)})}catch{throw Error('连不上 GitHub，联网后会自动重试')}
+if(!r.ok){if(r.status===404&&Y.gist){Y.gist='';keep()}throw Error({401:'令牌无效或已过期',403:'令牌没有 gist 权限，或请求太频繁',404:'找不到保存成绩的 Gist，再同步一次会重新查找'}[r.status]||'GitHub 返回 '+r.status)}return r.json()}
+const files=()=>({[FILE]:{content:JSON.stringify({app:'ear-training',v:1,sets:H})},[DOC]:{content:report()}});
+async function syncNow(){if(!Y.token){syncUI();return}if(busy){again=true;return}busy=true;err='';syncUI();try{
+if(!Y.gist){for(let p=1;p<=10&&!Y.gist;p++){const l=await gh('/gists?per_page=100&page='+p);Y.gist=l.find(g=>g.files?.[FILE])?.id||'';if(l.length<100)break}
+if(!Y.gist)Y.gist=(await gh('/gists','POST',{description:'音程听辨练习记录（自动同步，请勿手动修改）',public:false,files:files()})).id;keep()}
+const f=(await gh('/gists/'+Y.gist)).files?.[FILE];let R={};if(f){let t=f.content;if(f.truncated){const r=await fetch(f.raw_url,{cache:'no-store'});if(!r.ok)throw Error('读取云端成绩失败');t=await r.text()}try{R=load(JSON.parse(t).sets)}catch{throw Error('云端成绩文件读不懂，没有覆盖它')}}
+H={...R,...H};put('earSets',H);if(Object.keys(H).some(k=>!R[k]))await gh('/gists/'+Y.gist,'PATCH',{files:files()});Y.last=Date.now();keep()}catch(e){err=e.message}
+busy=false;if(!$('home').hidden)home();if(!$('prog').hidden)progress();if(again){again=false;syncNow()}}
+function syncUI(){const n=Object.keys(H).length;$('sync').textContent=!Y.token?`这台设备上有 ${n} 组成绩，还没有同步到线上。`:busy?'正在同步…':err?`${err}。${n} 组成绩仍在这台设备上。`:`已同步 ${n} 组成绩到你的私密 Gist，最近一次是 ${new Date(Y.last).toLocaleString('zh-CN')}。`;
+$('on').hidden=!Y.token;$('conn').hidden=!!Y.token&&!/令牌/.test(err);$('glink').hidden=!Y.gist||!Y.token;if(/^[0-9a-f]+$/i.test(Y.gist))$('gurl').href='https://gist.github.com/'+Y.gist}
+$('conn').onsubmit=e=>{e.preventDefault();const t=$('token').value.trim();if(!t)return;Object.assign(Y,{token:t,gist:'',off:false});$('token').value='';keep();syncNow()};
+$('off').onclick=()=>{Object.assign(Y,{token:'',gist:'',last:0,off:true});err='';keep();syncUI()};$('now').onclick=()=>syncNow();
+$('copy').onclick=async()=>{const t=report()+'\n## 原始数据\n'+JSON.stringify({sets:H});try{await navigator.clipboard.writeText(t);$('copy').textContent='已复制'}catch{$('out').hidden=false;$('out').value=t;$('out').select()}};
+
+/* ---------- 操作 ---------- */
+const btn=(id,f)=>$(id).onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)f(b.dataset)};
+btn('env',d=>{S.env=d.e;save();home()});btn('stage',d=>{S.stage=+d.s;save();home()});btn('sets',d=>begin(d.m));btn('ans',d=>d.v?reveal():answer(+d.a));
+btn('fr',d=>{const x=cur();sound([d.f==='p'?pair(x.r,x.k):d.f==='f'?fill(x.r,x.k):pair(x.r,S.a)])});btn('fg',d=>d.g==='n'?next():rate(d.g==='1'));
+for(const i of['sax','todo'])btn(i,d=>sound([fill(+d.r,+d.k),pair(+d.r,+d.k)]));
+$('play').onclick=hear;$('resume').onclick=()=>{S.paused=false;save();show()};$('pause').onclick=()=>{stop();S.paused=true;save();show()};
+$('quit').onclick=()=>{stop();Object.assign(S,{q:[],log:[],i:0,p:0,a:null,paused:false,done:''});save();show()};$('back').onclick=()=>{stop();S.done='';save();show();scrollTo(0,0)};
+addEventListener('hashchange',()=>{stop();show();scrollTo(0,0)});addEventListener('online',()=>syncNow());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stop();else if(Date.now()-Y.last>20000)syncNow()});
+addEventListener('keydown',e=>{if($('quiz').hidden||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;const s=S.m==='sing';if(e.key===' '){e.preventDefault();if(S.a===null)hear();else if(!s)next()}else if(!s&&/^[0-4]$/.test(e.key)){const i=+e.key;if(!i)answer(0);else if(S.ks[i-1])answer(S.ks[i-1])}});
+const s0=get('earState');if(Array.isArray(s0?.q))Object.assign(S,s0);H=load(get('earSets'));show();syncNow();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}</script></body></html>
