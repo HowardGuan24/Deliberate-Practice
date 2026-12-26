@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<title>音程听辨练习</title>
+<title>听辨与和弦反应</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#541129">
 <meta name="apple-mobile-web-app-title" content="音程听辨">
@@ -30,10 +30,20 @@ button:hover:not(:disabled){border-color:var(--brass)}button:disabled{opacity:.4
 .bar{display:grid;grid-template-columns:4em 1fr 8.5em;gap:10px;align-items:center;margin:8px 0;font-size:14px}.bar .prog{height:16px;margin:0;position:relative}
 .line .prog::after{content:"";position:absolute;left:85%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 ul,ol{padding-left:1.3em}#sax,#todo{list-style:none;padding:0}#sax li,#todo li{margin:10px 0}label{display:block;margin:10px 0}
+#notePad{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+#notePad button{padding:6px 0;font-size:18px}
+#notePad button.main:disabled{opacity:1}
+#chords .big{margin:20px 0 12px}
+#cStats{white-space:pre-line}
+#cToday{color:var(--brass);font-size:15px}
 </style></head><body><main>
 <nav><a href="#practice" id="n1">练习</a><a href="#progress" id="n2">进度</a><a href="../">萨克斯练习</a></nav>
 <section id="home">
-<h1>音程听辨练习</h1><p id="advice"></p>
+<h1>听辨与和弦反应</h1>
+<p id="cToday"></p>
+<div class="row"><button id="cStart" class="main"></button><button id="cReview" hidden></button></div>
+<p class="soft">十二调二五一 · 三音和七音，约 2 分钟。先求准，再提速。</p>
+<h2>音程听辨</h2><p id="advice"></p>
 <div class="row" id="env"><button data-e="commute">通勤，在心里唱</button><button data-e="home">在家，唱出声</button></div>
 <div class="row" id="stage"><button data-s="3">大二、小三、大三</button><button data-s="4">再加纯四度</button></div>
 <div class="keys" aria-hidden="true"><i></i><i></i></div>
@@ -42,6 +52,7 @@ ul,ol{padding-left:1.3em}#sax,#todo{list-style:none;padding:0}#sax li,#todo li{m
 <p class="soft" id="envtip"></p>
 <div id="todobox" hidden><h2>今天的错题，用萨克斯吹</h2><p class="soft">先吹带中间音的，再直接跳过去。音名是中音萨克斯记谱音。</p><ol id="todo"></ol></div>
 </section>
+<section id="chords" hidden></section>
 <section id="quiz" hidden>
 <h1 id="num"></h1><div class="prog"><b id="pb"></b></div>
 <div class="keys" aria-hidden="true"><i></i><i></i></div>
@@ -57,6 +68,7 @@ ul,ol{padding-left:1.3em}#sax,#todo{list-style:none;padding:0}#sax li,#todo li{m
 </section>
 <section id="prog" hidden>
 <h1>练习进度</h1><p id="pline"></p>
+<h2>和弦反应</h2><p id="cStats"></p><p class="soft">用时从题目出现算到点选，包含操作时间。复练单独保存，不计入首答成绩。</p>
 <h2>成绩保存在哪里</h2><p id="sync"></p>
 <div class="row" id="on" hidden><button id="now">立即同步</button><button id="off">断开这台设备</button></div>
 <p id="glink" hidden><a id="gurl" target="_blank" rel="noopener">打开保存成绩的 Gist</a>，把这个链接给别的 AI 就能分析。拿到链接的人都能看，别公开发。</p>
@@ -110,6 +122,10 @@ ${mixDays().slice(-30).map(d=>`- ${d.day}：${d.ok}/${d.n}，平均听 ${avg(d).
 ${Object.entries(w.s).map(([k,[a,b]])=>`- ${name(k)}：${a}/${b}`).join('\n')||'- 还没有'}
 最常混：${w.c.slice(0,3).map(([p,n])=>p.split('-').map(name).join('和')+` ${n} 次`).join('，')||'暂无'}
 
+## 和弦反应
+${chordStats()}
+chord-reaction.json 单独保存。log 的 id 按 12 调顺序，每调依次为 ii、V、I 的三音和七音（从 0 编号）。a 是选择的音名，ms 是用时。review 为复练。
+
 ## 数据说明（ear-training.json）
 - sets：每组练习一条，键是编号。t 是完成时间（毫秒时间戳），day 是当地日期。
 - mode：con = 小三大三对比，mix = 混合听辨，sing = 先唱再核对（自评，不客观）。
@@ -144,11 +160,105 @@ function next(){stop();S.i++;S.p=0;S.a=null;if(S.i>=S.q.length)return finish();s
 function finish(){const t=Date.now(),id='s'+t+'-'+rnd(1e6);H[id]=clean({t,day:day(t),mode:S.m,range:S.ks,env:S.env,log:S.log});put('earSets',H);S.done=id;S.q=[];save();show();scrollTo(0,0);syncNow()}
 
 /* ---------- 显示 ---------- */
-function show(){const p=location.hash==='#progress',q=!p&&S.q.length&&!S.paused,r=!p&&!q&&H[S.done];$('prog').hidden=!p;$('quiz').hidden=!q;$('res').hidden=!r;$('home').hidden=!!(p||q||r);
+// 以大调音阶拼写和弦，保留 E♯ 等正确的音名。每组六类各两题，每个调一次。
+const scales=[
+ 'C D E F G A B','E F♯ G♯ A B C♯ D♯','A♭ B♭ C D♭ E♭ F G','A B C♯ D E F♯ G♯',
+ 'D♭ E♭ F G♭ A♭ B♭ C','F G A B♭ C D E','F♯ G♯ A♯ B C♯ D♯ E♯','B♭ C D E♭ F G A',
+ 'D E F♯ G A B C♯','E♭ F G A♭ B♭ C D','G A B C D E F♯','B C♯ D♯ E F♯ G♯ A♯'
+].map(s=>s.split(' '));
+const notes=['♭','','♯'].flatMap(sign=>[...L].map(n=>n+sign));
+const deck=scales.flatMap(s=>[1,4,0].flatMap((root,j)=>[1,3].map(i=>{
+ const tones=[0,2,4,6].map(k=>s[(root+k)%7]);
+ return {key:s[0],symbol:tones[0]+['m7','7','maj7'][j],kind:['小七','属七','大七'][j],
+  degree:i===1?'三音':'七音',tones,answer:tones[i],i};
+})));
+const chordFile='chord-reaction.json';
+function loadChords(data){
+ const out={};
+ for(const [id,d] of Object.entries(data||{})){
+  if(!/^c\d+-\d+$/.test(id)||!Number.isSafeInteger(d?.t)||d.t<=0||!Array.isArray(d.log)||!d.log.length)continue;
+  if(d.log.every(x=>Number.isInteger(x?.id)&&deck[x.id]&&(notes.includes(x.a)||x.a==='?')&&Number.isFinite(x.ms)&&x.ms>=0))
+   out[id]={t:d.t,review:!!d.review,log:d.log};
+ }
+ return out;
+}
+let chords=loadChords(get('chordSets')),round=get('chordRound'),started=0;
+const ordered=()=>Object.values(chords).sort((a,b)=>a.t-b.t);
+const right=x=>deck[x.id].answer===x.a;
+function missed(){
+ const seen=new Set();
+ for(const d of ordered())for(const x of d.log)right(x)?seen.delete(x.id):seen.add(x.id);
+ return [...seen].reverse().slice(0,12);
+}
+function summaryC(log){
+ const m=log.filter(right).map(x=>x.ms).sort((a,b)=>a-b),i=m.length>>1;
+ return m.length+'/'+log.length+(m.length?' · 答对用时中位数 '+((m[i]+m[(m.length-1)>>1])/2000).toFixed(1)+' 秒':'');
+}
+function chordHome(){
+ const daily=ordered().filter(d=>!d.review&&day(d.t)===day(Date.now()));
+ $('cStart').textContent=round?'继续和弦练习 · '+(round.log.length+1)+' / '+round.ids.length:daily.length?'再练一组 · 12 题':'开始和弦反应 · 12 题';
+ $('cToday').textContent=(all().some(d=>d.day===day(Date.now()))?'✓ 听辨已练':'听辨待练')+'　'+(daily.length?'✓ 和弦已练 '+daily.at(-1).log.filter(right).length+'/12':'和弦待练');
+ $('cReview').hidden=!!round||!missed().length;
+ $('cReview').textContent='复练错题 · '+missed().length;
+}
+function chordStats(){
+ const a=ordered().filter(d=>!d.review&&d.t>Date.now()-7*864e5);
+ const xs=a.flatMap(d=>d.log);
+ return xs.length?['最近 7 天 · '+summaryC(xs),...['三音','七音'].map(n=>n+'　'+summaryC(xs.filter(x=>deck[x.id].degree===n))),
+ '待复练　'+(missed().map(id=>deck[id].symbol+' '+deck[id].degree).join('、')||'无')].join('\n'):'完成一组和弦反应后，这里会显示最近 7 天的正确率和用时。';
+}
+function openC(review){
+ if(!round){
+  const types=sh([0,1,2,3,4,5,0,1,2,3,4,5]);
+  const ids=review?missed():sh(scales.map((_,k)=>6*k+types[k]));
+  round={ids,log:[],review};put('chordRound',round);
+ }
+ location.hash='chords';
+}
+$('cStart').onclick=()=>openC(false);
+$('cReview').onclick=()=>openC(true);
+function drawC(){
+ const box=$('chords');
+ if(!round){location.hash='practice';return}
+ const {ids,log}=round,n=log.length,id=ids[n],q=deck[id];
+ box.innerHTML='<p class="soft">'+(round.review?'错题复练':'和弦反应')+'　'+(n+1)+' / '+ids.length+'</p><div class="prog"><b style="width:'+100*n/ids.length+'%"></b></div>'+
+ '<div class="big">'+q.symbol+'</div><h1>它的'+q.degree+'是什么？</h1><p class="soft">先默念，再点音名。按和弦拼写区分同音异名。</p>'+
+ '<div id="notePad">'+notes.map(a=>'<button>'+a+'</button>').join('')+'</div><div class="row"><button id="unsureC">不确定</button><button id="pauseC">暂停</button></div><div id="answerC" aria-live="polite"></div>';
+ started=performance.now();
+ $('pauseC').onclick=()=>location.hash='practice';
+ $('unsureC').onclick=()=>choose('?');
+ $('notePad').onclick=e=>{if(e.target.tagName==='BUTTON')choose(e.target.textContent)};
+ function choose(a){
+  if(log.length!==n)return;
+  const x={id,a,ms:Math.round(performance.now()-started)};
+  log.push(x);
+  box.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.textContent===q.answer)b.classList.add('main')});
+  const done=log.length===ids.length;
+  if(done){
+   const t=Date.now();chords['c'+t+'-'+rnd(1e6)]={t,review:round.review,log};
+   put('chordSets',chords);round=null;syncNow();
+  }
+  put('chordRound',round);
+  $('answerC').innerHTML='<strong>'+(right(x)?'答对了':(a==='?'?'跳过':'你选了 '+a)+'，答案是 '+q.answer)+' · '+(x.ms/1000).toFixed(1)+' 秒</strong><p>'+q.key+' 大调 · '+q.kind+'和弦　'+q.tones.map((v,i)=>i===q.i?'<b style="color:var(--brass)">'+v+'</b>':v).join('　')+'</p>'+
+   (done?'<p>本组 '+summaryC(log)+'</p>':'')+'<button class="main" id="nextC">'+(done?'完成，回到练习':'下一题')+'</button>';
+  $('nextC').onclick=()=>{if(done)location.hash='practice';else{drawC();scrollTo(0,0)}};
+  $('nextC').scrollIntoView({block:'nearest'});
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('chords').hidden)started=performance.now()});
+
+function show(){
+ const active=location.hash==='#chords';
+ $('chords').hidden=!active;
+ if(active){
+  for(const id of ['home','quiz','res','prog'])$(id).hidden=true;
+  $('n1').setAttribute('aria-current','page');$('n2').removeAttribute('aria-current');drawC();return;
+ }
+ const p=location.hash==='#progress',q=!p&&S.q.length&&!S.paused,r=!p&&!q&&H[S.done];$('prog').hidden=!p;$('quiz').hidden=!q;$('res').hidden=!r;$('home').hidden=!!(p||q||r);
 $('n1').toggleAttribute('aria-current',!p);$('n2').toggleAttribute('aria-current',p);if(p)progress();else if(q)draw();else if(r)result();else home()}
 const saxList=l=>l.map(([r,k])=>{const n=spell(r,k);return`<li>${I[k].n}：${n.join(' ')}${k>2?`，再吹 ${n[0]} ${n.at(-1)}`:''}<div class="row"><button data-r="${r}" data-k="${k}">听示范</button></div></li>`}).join('');
 const misses=sets=>{const o={};sets.forEach(d=>d.log.forEach(x=>{if(x[1]!==x[2])o[x[0]+'-'+x[1]]=x}));return Object.values(o)};
-function home(){const t=day(Date.now()),A=all(),T=A.filter(d=>d.day===t);$('advice').textContent=advice();
+function home(){chordHome();const t=day(Date.now()),A=all(),T=A.filter(d=>d.day===t);$('advice').textContent=advice();
 document.querySelectorAll('#stage button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===S.stage));document.querySelectorAll('#env button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===S.env));
 $('resume').hidden=!S.q.length;$('resume').textContent=S.q.length?`继续：${M[S.m].t}，第 ${S.i+1} 题`:'';
 $('sets').innerHTML=Object.entries(M).map(([m,x])=>{const c=T.filter(d=>d.mode===m).length;return`<button data-m="${m}"><b>${x.t}</b><span>${c?`今天 ${c} 组`:x.n+' 题'}</span><small>${x.d}${x.m}</small></button>`}).join('');
@@ -166,7 +276,7 @@ function result(){const d=H[S.done],s={};d.log.forEach(([,k,a])=>{s[k]??=[0,0];s
 $('sum').textContent=Object.entries(s).map(([k,[a,b]])=>`${name(k)} ${a}/${b}`).join('，')+`。平均每题听 ${avg(d).toFixed(1)} 次。`+(d.mode==='mix'?d.ok>=17?'达到进阶线。':d.ok<12?'下次先只做小三和大三的对比。':'难度正合适，继续练。':'');
 const m=misses([d]).slice(0,3);$('saxbox').hidden=!m.length;$('sax').innerHTML=saxList(m)}
 const bar=(a,w,c)=>`<div class="bar"><span>${a}</span><div class="prog"><b style="width:${Math.round(w)}%"></b></div><span>${c}</span></div>`;
-function progress(){const A=all(),w=stats(week()),D=mixDays();$('pline').textContent=A.length?`练了 ${new Set(A.map(d=>d.day)).size} 天，一共 ${A.reduce((s,d)=>s+d.n,0)} 题。${advice()}`:'还没有成绩，先做一组练习。';
+function progress(){$("cStats").textContent=chordStats();const A=all(),w=stats(week()),D=mixDays();$('pline').textContent=A.length?`练了 ${new Set(A.map(d=>d.day)).size} 天，一共 ${A.reduce((s,d)=>s+d.n,0)} 题。${advice()}`:'还没有成绩，先做一组练习。';
 $('hist').innerHTML=D.slice(-14).reverse().map(d=>bar(d.day.slice(5),d.ok/d.n*100,`${d.ok}/${d.n}，听 ${avg(d).toFixed(1)} 次`)).join('')||'做完第一组混合听辨后显示。';
 $('acc').innerHTML=Object.entries(w.s).map(([k,[a,b]])=>bar(name(k),a/b*100,`${a}/${b}`)).join('')||'最近 7 天没有听辨练习。';$('conf').textContent=w.c.length?'最常混的是'+w.c[0][0].split('-').map(name).join('和')+`，${w.c[0][1]} 次。`:'';syncUI()}
 $('songs').innerHTML=Object.entries(I).map(([k,x])=>`<label>${x.n}<input id="song${k}" data-k="${k}" placeholder="${x.s}"></label>`).join('');Object.keys(I).forEach(k=>$('song'+k).value=songs[k]||'');
@@ -177,18 +287,27 @@ const FILE='ear-training.json',DOC='音程听辨-说明和进度.md',Y=Object.as
 let busy=false,again=false,err='';const keep=()=>put('earSync',Y);
 async function gh(path,method='GET',body){let r;try{r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+Y.token,...(body?{'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body)})}catch{throw Error('连不上 GitHub，联网后会自动重试')}
 if(!r.ok){if(r.status===404&&Y.gist){Y.gist='';keep()}throw Error({401:'令牌无效或已过期',403:'令牌没有 gist 权限，或请求太频繁',404:'找不到保存成绩的 Gist，再同步一次会重新查找'}[r.status]||'GitHub 返回 '+r.status)}return r.json()}
-const files=()=>({[FILE]:{content:JSON.stringify({app:'ear-training',v:1,sets:H})},[DOC]:{content:report()}});
+const files=()=>({[chordFile]:{content:JSON.stringify({v:1,sets:chords,questions:deck})},[FILE]:{content:JSON.stringify({app:'ear-training',v:1,sets:H})},[DOC]:{content:report()}});
 async function syncNow(){if(!Y.token){syncUI();return}if(busy){again=true;return}busy=true;err='';syncUI();try{
 if(!Y.gist){for(let p=1;p<=10&&!Y.gist;p++){const l=await gh('/gists?per_page=100&page='+p);Y.gist=l.find(g=>g.files?.[FILE])?.id||'';if(l.length<100)break}
 if(!Y.gist)Y.gist=(await gh('/gists','POST',{description:'音程听辨练习记录（自动同步，请勿手动修改）',public:false,files:files()})).id;keep()}
-const f=(await gh('/gists/'+Y.gist)).files?.[FILE];let R={};if(f){let t=f.content;if(f.truncated){const r=await fetch(f.raw_url,{cache:'no-store'});if(!r.ok)throw Error('读取云端成绩失败');t=await r.text()}try{R=load(JSON.parse(t).sets)}catch{throw Error('云端成绩文件读不懂，没有覆盖它')}}
-H={...R,...H};put('earSets',H);if(Object.keys(H).some(k=>!R[k]))await gh('/gists/'+Y.gist,'PATCH',{files:files()});Y.last=Date.now();keep()}catch(e){err=e.message}
+const remote=(await gh('/gists/'+Y.gist)).files;
+const cf=remote?.[chordFile];let rc={};
+if(cf){
+ let raw=cf.content;
+ if(cf.truncated){const r=await fetch(cf.raw_url,{cache:'no-store'});if(!r.ok)throw Error('读取和弦成绩失败');raw=await r.text()}
+ const data=JSON.parse(raw);rc=loadChords(data.sets);
+ if(data.v!==1||!data.sets||Object.keys(rc).length!==Object.keys(data.sets).length)throw Error('和弦成绩格式不匹配，已停止覆盖');
+}
+chords={...rc,...chords};put('chordSets',chords);
+const f=remote?.[FILE];let R={};if(f){let t=f.content;if(f.truncated){const r=await fetch(f.raw_url,{cache:'no-store'});if(!r.ok)throw Error('读取云端成绩失败');t=await r.text()}try{R=load(JSON.parse(t).sets)}catch{throw Error('云端成绩文件读不懂，没有覆盖它')}}
+H={...R,...H};put('earSets',H);if(Object.keys(H).some(k=>!R[k])||Object.keys(chords).some(k=>!rc[k]))await gh('/gists/'+Y.gist,'PATCH',{files:files()});Y.last=Date.now();keep()}catch(e){err=e.message}
 busy=false;if(!$('home').hidden)home();if(!$('prog').hidden)progress();if(again){again=false;syncNow()}}
-function syncUI(){const n=Object.keys(H).length;$('sync').textContent=!Y.token?`这台设备上有 ${n} 组成绩，还没有同步到线上。`:busy?'正在同步…':err?`${err}。${n} 组成绩仍在这台设备上。`:`已同步 ${n} 组成绩到你的私密 Gist，最近一次是 ${new Date(Y.last).toLocaleString('zh-CN')}。`;
+function syncUI(){const n=Object.keys(H).length+Object.keys(chords).length;$('sync').textContent=!Y.token?`这台设备上有 ${n} 组成绩，还没有同步到线上。`:busy?'正在同步…':err?`${err}。${n} 组成绩仍在这台设备上。`:`已同步 ${n} 组成绩到你的私密 Gist，最近一次是 ${new Date(Y.last).toLocaleString('zh-CN')}。`;
 $('on').hidden=!Y.token;$('conn').hidden=!!Y.token&&!/令牌/.test(err);$('glink').hidden=!Y.gist||!Y.token;if(/^[0-9a-f]+$/i.test(Y.gist))$('gurl').href='https://gist.github.com/'+Y.gist}
 $('conn').onsubmit=e=>{e.preventDefault();const t=$('token').value.trim();if(!t)return;Object.assign(Y,{token:t,gist:'',off:false});$('token').value='';keep();syncNow()};
 $('off').onclick=()=>{Object.assign(Y,{token:'',gist:'',last:0,off:true});err='';keep();syncUI()};$('now').onclick=()=>syncNow();
-$('copy').onclick=async()=>{const t=report()+'\n## 原始数据\n'+JSON.stringify({sets:H});try{await navigator.clipboard.writeText(t);$('copy').textContent='已复制'}catch{$('out').hidden=false;$('out').value=t;$('out').select()}};
+$('copy').onclick=async()=>{const t=report()+'\n## 原始数据\n'+JSON.stringify({sets:H,chords,questions:deck});try{await navigator.clipboard.writeText(t);$('copy').textContent='已复制'}catch{$('out').hidden=false;$('out').value=t;$('out').select()}};
 
 /* ---------- 操作 ---------- */
 const btn=(id,f)=>$(id).onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)f(b.dataset)};

@@ -1,6 +1,6 @@
 {
- "name": "音程听辨练习",
- "short_name": "音程听辨",
+ "name": "听辨与和弦反应",
+ "short_name": "听辨与和弦",
  "start_url": "./",
  "scope": "../",
  "display": "standalone",
