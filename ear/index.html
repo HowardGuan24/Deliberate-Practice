@@ -68,7 +68,7 @@ ul,ol{padding-left:1.3em}#sax,#todo{list-style:none;padding:0}#sax li,#todo li{m
 </section>
 <section id="prog" hidden>
 <h1>练习进度</h1><p id="pline"></p>
-<h2>和弦反应</h2><p id="cStats"></p><p class="soft">用时从题目出现算到点选，包含操作时间。复练单独保存，不计入首答成绩。</p>
+<h2>和弦反应</h2><p id="cStats"></p><p class="soft">同音异名算对。切离窗口或超过 60 秒的题只计对错，不计入用时。复练单独保存，不计入首答成绩。</p>
 <h2>成绩保存在哪里</h2><p id="sync"></p>
 <div class="row" id="on" hidden><button id="now">立即同步</button><button id="off">断开这台设备</button></div>
 <p id="glink" hidden><a id="gurl" target="_blank" rel="noopener">打开保存成绩的 Gist</a>，把这个链接给别的 AI 就能分析。拿到链接的人都能看，别公开发。</p>
@@ -184,15 +184,18 @@ function loadChords(data){
 }
 let chords=loadChords(get('chordSets')),round=get('chordRound'),started=0;
 const ordered=()=>Object.values(chords).sort((a,b)=>a.t-b.t);
-const right=x=>deck[x.id].answer===x.a;
+const pitchClass=note=>(P[L.indexOf(note[0])]+(note[1]==='♯'?1:note[1]==='♭'?-1:0)+12)%12;
+const right=x=>notes.includes(x.a)&&pitchClass(deck[x.id].answer)===pitchClass(x.a);
+const timed=x=>!x.interrupted&&x.ms<=60000;
 function missed(){
  const seen=new Set();
  for(const d of ordered())for(const x of d.log)right(x)?seen.delete(x.id):seen.add(x.id);
  return [...seen].reverse().slice(0,12);
 }
 function summaryC(log){
- const m=log.filter(right).map(x=>x.ms).sort((a,b)=>a-b),i=m.length>>1;
- return m.length+'/'+log.length+(m.length?' · 答对用时中位数 '+((m[i]+m[(m.length-1)>>1])/2000).toFixed(1)+' 秒':'');
+ const correct=log.filter(right);
+ const m=correct.filter(timed).map(x=>x.ms).sort((a,b)=>a-b),i=m.length>>1;
+ return correct.length+'/'+log.length+(m.length?' · 答对用时中位数 '+((m[i]+m[(m.length-1)>>1])/2000).toFixed(1)+' 秒':'');
 }
 function chordHome(){
  const daily=ordered().filter(d=>!d.review&&day(d.t)===day(Date.now()));
@@ -222,30 +225,34 @@ function drawC(){
  if(!round){location.hash='practice';return}
  const {ids,log}=round,n=log.length,id=ids[n],q=deck[id];
  box.innerHTML='<p class="soft">'+(round.review?'错题复练':'和弦反应')+'　'+(n+1)+' / '+ids.length+'</p><div class="prog"><b style="width:'+100*n/ids.length+'%"></b></div>'+
- '<div class="big">'+q.symbol+'</div><h1>它的'+q.degree+'是什么？</h1><p class="soft">先默念，再点音名。按和弦拼写区分同音异名。</p>'+
+ '<div class="big">'+q.symbol+'</div><h1>它的'+q.degree+'是什么？</h1><p class="soft">先默念，再点音名。同音异名算对，答完看标准拼写。</p>'+
  '<div id="notePad">'+notes.map(a=>'<button>'+a+'</button>').join('')+'</div><div class="row"><button id="unsureC">不确定</button><button id="pauseC">暂停</button></div><div id="answerC" aria-live="polite"></div>';
- started=performance.now();
+ started=document.hidden?null:performance.now();
  $('pauseC').onclick=()=>location.hash='practice';
  $('unsureC').onclick=()=>choose('?');
  $('notePad').onclick=e=>{if(e.target.tagName==='BUTTON')choose(e.target.textContent)};
  function choose(a){
   if(log.length!==n)return;
-  const x={id,a,ms:Math.round(performance.now()-started)};
+  const x=started===null?{id,a,ms:0,interrupted:true}:{id,a,ms:Math.round(performance.now()-started)};
   log.push(x);
-  box.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.textContent===q.answer)b.classList.add('main')});
+  box.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.textContent===q.answer||(right(x)&&b.textContent===a))b.classList.add('main')});
   const done=log.length===ids.length;
   if(done){
    const t=Date.now();chords['c'+t+'-'+rnd(1e6)]={t,review:round.review,log};
    put('chordSets',chords);round=null;syncNow();
   }
   put('chordRound',round);
-  $('answerC').innerHTML='<strong>'+(right(x)?'答对了':(a==='?'?'跳过':'你选了 '+a)+'，答案是 '+q.answer)+' · '+(x.ms/1000).toFixed(1)+' 秒</strong><p>'+q.key+' 大调 · '+q.kind+'和弦　'+q.tones.map((v,i)=>i===q.i?'<b style="color:var(--brass)">'+v+'</b>':v).join('　')+'</p>'+
+  const feedback=right(x)?(a===q.answer?'答对了':'音高正确 · '+a+' 在这里写作 '+q.answer):(a==='?'?'跳过':'你选了 '+a)+'，答案是 '+q.answer;
+  $('answerC').innerHTML='<strong>'+feedback+' · '+(timed(x)?(x.ms/1000).toFixed(1)+' 秒':'本题不计时')+'</strong><p>'+q.key+' 大调 · '+q.kind+'和弦　'+q.tones.map((v,i)=>i===q.i?'<b style="color:var(--brass)">'+v+'</b>':v).join('　')+'</p>'+
    (done?'<p>本组 '+summaryC(log)+'</p>':'')+'<button class="main" id="nextC">'+(done?'完成，回到练习':'下一题')+'</button>';
   $('nextC').onclick=()=>{if(done)location.hash='practice';else{drawC();scrollTo(0,0)}};
   $('nextC').scrollIntoView({block:'nearest'});
  }
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('chords').hidden)started=performance.now()});
+function interruptClock(){started=null}
+window.addEventListener('blur',interruptClock);
+window.addEventListener('pagehide',interruptClock);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptClock()});
 
 function show(){
  const active=location.hash==='#chords';
