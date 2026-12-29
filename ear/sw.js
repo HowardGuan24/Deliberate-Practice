@@ -1,8 +1,30 @@
-// 离线可用：有网时取最新页面，没网时用上次的缓存。只管 ear/ 目录，不碰 GitHub 接口。
-const C='ear-v1',F=['./','manifest.webmanifest'];
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
-e.respondWith((async()=>{const c=await caches.open(C),hit=await c.match(e.request,{ignoreSearch:true});
-const net=fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r});if(!hit)return net;net.catch(()=>{});
-return Promise.race([net.catch(()=>hit),new Promise(r=>setTimeout(()=>r(hit),2500))])})())});
+// Only cache the ear app. Use one offline copy across query strings.
+const cacheName='ear-v2', root=self.registration.scope;
+const manifest=new URL('manifest.webmanifest',root).href;
+async function fresh(key){
+ const url=new URL(key);
+ url.searchParams.set('build','ear-v2');
+ const response=await fetch(url,{cache:'no-store'});
+ if(!response.ok)throw Error('offline');
+ const cache=await caches.open(cacheName);
+ await cache.put(key,response.clone());
+ return response;
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ await Promise.all([fresh(root),fresh(manifest)]);
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ await self.clients.claim();
+ await caches.delete('ear-v1');
+})()));
+self.addEventListener('fetch',event=>{
+ const url=new URL(event.request.url);
+ url.search=url.hash='';
+ const key=url.href===root+'index.html'?root:url.href;
+ if(event.request.method!=='GET'||(key!==root&&key!==manifest))return;
+ event.respondWith(fresh(key).catch(async()=>{
+  const cache=await caches.open(cacheName);
+  return await cache.match(key)||Response.error();
+ }));
+});

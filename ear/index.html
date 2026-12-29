@@ -224,8 +224,11 @@ function drawC(){
  const box=$('chords');
  if(!round){location.hash='practice';return}
  const {ids,log}=round,n=log.length,id=ids[n],q=deck[id];
+ const aliases=log.filter(x=>right(x)&&x.a!==deck[x.id].answer);
+ const recap=aliases.map(x=>deck[x.id].symbol+' 的'+deck[x.id].degree+' '+x.a+' = '+deck[x.id].answer).join('、');
  box.innerHTML='<p class="soft">'+(round.review?'错题复练':'和弦反应')+'　'+(n+1)+' / '+ids.length+'</p><div class="prog"><b style="width:'+100*n/ids.length+'%"></b></div>'+
  '<div class="big">'+q.symbol+'</div><h1>它的'+q.degree+'是什么？</h1><p class="soft">先默念，再点音名。同音异名算对，答完看标准拼写。</p>'+
+ (recap?'<p class="soft">本组同音异名已计对 · '+recap+'</p>':'')+
  '<div id="notePad">'+notes.map(a=>'<button>'+a+'</button>').join('')+'</div><div class="row"><button id="unsureC">不确定</button><button id="pauseC">暂停</button></div><div id="answerC" aria-live="polite"></div>';
  started=document.hidden?null:performance.now();
  $('pauseC').onclick=()=>location.hash='practice';
@@ -327,5 +330,17 @@ addEventListener('hashchange',()=>{stop();show();scrollTo(0,0)});addEventListene
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stop();else if(Date.now()-Y.last>20000)syncNow()});
 addEventListener('keydown',e=>{if($('quiz').hidden||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;const s=S.m==='sing';if(e.key===' '){e.preventDefault();if(S.a===null)hear();else if(!s)next()}else if(!s&&/^[0-4]$/.test(e.key)){const i=+e.key;if(!i)answer(0);else if(S.ks[i-1])answer(S.ks[i-1])}});
 const s0=get('earState');if(Array.isArray(s0?.q))Object.assign(S,s0);H=load(get('earSets'));show();syncNow();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator){
+ const sw=navigator.serviceWorker;
+ const previous=sw.controller;
+ sw.addEventListener('controllerchange',()=>{
+  if(previous&&sw.controller!==previous)location.reload();
+ });
+ sw.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+  const update=()=>{if(!document.hidden&&navigator.onLine)reg.update().catch(()=>{})};
+  document.addEventListener('visibilitychange',update);
+  addEventListener('online',update);
+  addEventListener('pageshow',e=>{if(e.persisted)update()});
+ }).catch(()=>{});
+}
 }</script></body></html>
